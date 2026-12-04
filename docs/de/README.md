@@ -83,7 +83,7 @@ Die Karte zeigt Live-Status-Indikatoren und die wichtigsten Messwerte in kleiner
 |---|---|---|---|
 | **Grohe Sense** | Online, WLAN-Qualität, Batterie | Temperatur, Luftfeuchtigkeit (als Text ohne Balken, Stand beim Laden der Karten) | – |
 | **Grohe Sense Guard** | Online, WLAN-Qualität, Ventil-Warnung | Wassertemperatur, Durchfluss, Druck, Tagesverbrauch | Ventil, Leitungscheck, Snooze, Entnahmelimit, Bewässerungsmodus |
-| **Grohe Blue** | Online, WLAN-Qualität | CO₂ verbleibend, Filter verbleibend, Letzte Messung | Zapfen, CO₂ zurücksetzen, Filter zurücksetzen |
+| **Grohe Blue** | Online, WLAN-Qualität | CO₂ verbleibend, Filter verbleibend (als Text ohne Balken, Stand beim Laden der Karten), Letzte Messung | Zapfen, CO₂ zurücksetzen, Filter zurücksetzen |
 
 ### Detailansicht
 
