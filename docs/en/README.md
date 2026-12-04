@@ -369,7 +369,7 @@ The sprinkler schedule is refreshed from the dashboard data on every poll – ex
 <applianceId>.controls.resetFilter    boolean button
 ```
 
-Setting `dispenseTrigger` to `true` reads `tapType` and `tapAmount`, executes the dispense, then resets all three states back to `false` / `0`.
+Setting `dispenseTrigger` to `true` reads `tapType` and `tapAmount`, executes the dispense, then resets `dispenseTrigger` to `false`. `tapType` and `tapAmount` keep their values for the next dispense.
 
 ---
 

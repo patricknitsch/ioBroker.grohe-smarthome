@@ -370,7 +370,7 @@ Die Bewässerungseinstellungen werden bei jedem Poll aus den Dashboard-Daten akt
 <applianceId>.controls.resetFilter      boolean button
 ```
 
-Wenn `dispenseTrigger` auf `true` gesetzt wird, liest der Adapter `tapType` und `tapAmount`, führt den Zapfvorgang aus und setzt anschließend alle drei States auf `false` / `0` zurück.
+Wenn `dispenseTrigger` auf `true` gesetzt wird, liest der Adapter `tapType` und `tapAmount`, führt den Zapfvorgang aus und setzt anschließend `dispenseTrigger` auf `false` zurück. `tapType` und `tapAmount` behalten ihre Werte für den nächsten Zapfvorgang.
 
 ---
 
