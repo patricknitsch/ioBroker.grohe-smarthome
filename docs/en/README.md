@@ -81,7 +81,7 @@ The card shows live status indicators and the key measurements in small text. Be
 
 | Device | Status indicators | Card values | Function icons |
 |---|---|---|---|
-| **Grohe Sense** | Online, WiFi quality, Battery | Temperature, Humidity, Battery | – |
+| **Grohe Sense** | Online, WiFi quality, Battery | Temperature, Humidity | – |
 | **Grohe Sense Guard** | Online, WiFi quality, Valve warning | Water temperature, Flow rate, Pressure, Daily consumption | Valve, Pipe check, Snooze, Water limit, Sprinkler mode |
 | **Grohe Blue** | Online, WiFi quality | CO₂ remaining, Filter remaining, Last measurement | Dispense, Reset CO₂, Reset filter |
 
