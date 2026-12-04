@@ -413,6 +413,9 @@ describe('web component: element', function () {
 		const root = request.element.shadowRoot;
 		assert.equal(root.querySelector('.row b').textContent, 'Geräte-ID:');
 		assert.match(root.querySelector('.row.sub').textContent, /Kategorie/);
+		// the points fill two columns of a wide dialog
+		assert.equal(request.width, 560);
+		assert.ok(root.querySelectorAll('.blocks .block').length > 1);
 		// rows without a value are left out
 		assert.doesNotMatch(text, /Leckage-Stufe/);
 		assert.deepEqual(socket.writes, []);

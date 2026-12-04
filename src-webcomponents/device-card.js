@@ -265,6 +265,8 @@ const INFO_STYLE = `
 :host { display: block; color: var(--iob-text); font-family: var(--iob-font-family); font-size: var(--iob-font-size); }
 h3 { margin: 12px 0 4px; font-size: .75em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--iob-primary); }
 h3:first-child { margin-top: 0; }
+.blocks { columns: 2 220px; column-gap: 24px; }
+.block { break-inside: avoid; }
 .row { padding: 2px 0; font-size: .9em; word-break: break-word; }
 .row b { font-weight: 600; }
 .row.sub { padding-left: 12px; font-size: .8em; opacity: .7; }
@@ -874,23 +876,32 @@ class GroheDeviceCard extends IobWebComponent {
 					.map(r => ({ label: r.label, value: this.#infoValue(values[`${base}.${r.state}`], r), sub: r.sub }))
 					.filter(r => r.value !== '');
 				if (i === 0) {
-					rows.unshift(
-						{ label: T.applianceId, value: applianceId },
-						{
-							label: T.type,
-							value: this.text(TYPES[/** @type {keyof TYPES} */ (type)]?.label || T.device),
-						},
-					);
+					rows.unshift({
+						label: T.type,
+						value: this.text(TYPES[/** @type {keyof TYPES} */ (type)]?.label || T.device),
+					});
 				}
-				// as in the Device Manager: points bold, their details small and dimmed
-				return rows.length
-					? `<h3>${esc(this.text(section.title))}</h3>${rows
-							.map(r =>
-								r.sub
-									? `<div class="row sub">${esc(this.text(r.label))}: ${esc(r.value)}</div>`
-									: `<div class="row"><b>${esc(this.text(r.label))}:</b> ${esc(r.value)}</div>`,
-							)
-							.join('')}`
+				// as in the Device Manager: points bold, their details small and dimmed; a point and its details
+				// stay together in one block, the blocks fill two columns of the dialog
+				/** @type {string[]} */
+				const blocks = [];
+				for (const r of rows) {
+					const row = r.sub
+						? `<div class="row sub">${esc(this.text(r.label))}: ${esc(r.value)}</div>`
+						: `<div class="row"><b>${esc(this.text(r.label))}:</b> ${esc(r.value)}</div>`;
+					if (r.sub && blocks.length) {
+						blocks[blocks.length - 1] += row;
+					} else {
+						blocks.push(row);
+					}
+				}
+				// the long appliance id gets the whole width
+				const head =
+					i === 0
+						? `<div class="row"><b>${esc(this.text(T.applianceId))}:</b> ${esc(applianceId)}</div>`
+						: '';
+				return blocks.length
+					? `<h3>${esc(this.text(section.title))}</h3>${head}<div class="blocks">${blocks.map(b => `<div class="block">${b}</div>`).join('')}</div>`
 					: '';
 			})
 			.join('');
@@ -903,7 +914,7 @@ class GroheDeviceCard extends IobWebComponent {
 		element.attachShadow({ mode: 'open' }).innerHTML =
 			`<style>${INFO_STYLE}</style>${html || `<div class="empty">${esc(this.text(T.noInfo))}</div>`}`;
 		const name = this.text(this.objects[base]?.common?.name) || applianceId;
-		await this.openDialog({ title: name, element, width: 480 });
+		await this.openDialog({ title: name, element, width: 560 });
 	}
 
 	/**
