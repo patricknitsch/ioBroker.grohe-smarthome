@@ -87,7 +87,7 @@ Die Kacheln sind kompakte Karten: Live-Status-Indikatoren und die wichtigsten Me
 
 ### Detailansicht (Tab „Info")
 
-Klick auf die Kachel öffnet die Detailansicht. Der **Info**-Tab zeigt:
+Klick auf die Kachel öffnet die Detailansicht. Der **Info**-Tab ist eine kompakte Liste (Werte in kleiner Schrift, ✓ / ✗ für ja / nein; die Geräte-ID lässt sich kopieren) und zeigt:
 
 - Geräte-ID, Typ, Online-Status, Update verfügbar, WLAN-Qualität
 - Letzte Benachrichtigung und Zeitstempel

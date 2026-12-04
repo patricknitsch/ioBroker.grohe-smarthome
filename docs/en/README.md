@@ -87,7 +87,7 @@ The tiles are compact cards: live status indicators and the key measurements in 
 
 ### Detail view (Info tab)
 
-Click the tile to open the detail view. The **Info** tab shows:
+Click the tile to open the detail view. The **Info** tab is a compact list (values in small text, ✓ / ✗ for yes / no; the appliance ID can be copied) and shows:
 
 - Appliance ID, device type, online status, update available, WiFi quality
 - Latest notification message and timestamp
