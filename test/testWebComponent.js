@@ -216,6 +216,18 @@ describe('web component: element', function () {
 		el.remove();
 	});
 
+	it('shows a closed valve in the icon of the valve', async () => {
+		const el = await mount(mockSocket({ ...guardValues, [`${GUARD}.valveOpen`]: false }), { device: GUARD });
+		const valve = el.shadowRoot.querySelector('[data-action="valve"]');
+		assert.ok(valve.classList.contains('closed'));
+		assert.equal(valve.title, 'Ventil (geschlossen)');
+		assert.match(valve.innerHTML, /#ff9800/);
+		el.remove();
+		const open = await mount(mockSocket(guardValues), { device: GUARD });
+		assert.ok(!open.shadowRoot.querySelector('[data-action="valve"]').classList.contains('closed'));
+		open.remove();
+	});
+
 	it('does not start a pipe check while the valve is open', async () => {
 		const socket = mockSocket(guardValues);
 		const el = await mount(socket, { device: GUARD });

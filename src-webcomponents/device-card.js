@@ -126,6 +126,7 @@ const T = {
 	powerCutCount: { en: 'Power cuts', de: 'Stromausfälle' },
 	noInfo: { en: 'No further information yet', de: 'Noch keine weiteren Informationen' },
 	pipeCheck: { en: 'Pipe check', de: 'Leitungscheck' },
+	valveClosedAction: { en: 'Valve (closed)', de: 'Ventil (geschlossen)' },
 	duration: { en: 'Duration', de: 'Dauer' },
 	waterLimit: { en: 'Water limit', de: 'Entnahmelimit' },
 	save: { en: 'Save', de: 'Speichern' },
@@ -775,10 +776,14 @@ class GroheDeviceCard extends IobWebComponent {
 		}
 		const writable = this.#writable();
 		const offline = !writable && this.#base && !this.editMode && this.socket;
+		// the valve icon shows a closed valve, as on the Device Manager card
+		const valveClosed = this.#val('valveOpen') === false;
 		return `<div class="actions">${actions
 			.map(a => {
-				const title = offline ? `${this.text(a.label)} – ${this.text(T.readOnly)}` : this.text(a.label);
-				return `<button class="action${this.#busy === a.action ? ' busy' : ''}" data-action="${a.action}" title="${esc(title)}" ${writable || this.editMode ? '' : 'disabled'}>${svg(a.icon)}</button>`;
+				const closed = a.action === 'valve' && valveClosed;
+				const label = this.text(closed ? T.valveClosedAction : a.label);
+				const title = offline ? `${label} – ${this.text(T.readOnly)}` : label;
+				return `<button class="action${this.#busy === a.action ? ' busy' : ''}${closed ? ' closed' : ''}" data-action="${a.action}" title="${esc(title)}" ${writable || this.editMode ? '' : 'disabled'}>${closed ? svg('block', 'warning') : svg(a.icon)}</button>`;
 			})
 			.join('')}</div>`;
 	}

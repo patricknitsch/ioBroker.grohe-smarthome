@@ -81,7 +81,7 @@ Die Karte zeigt Live-Status-Indikatoren und die wichtigsten Messwerte in kleiner
 
 | Gerät | Status-Indikatoren | Karten-Werte | Funktions-Icons |
 |---|---|---|---|
-| **Grohe Sense** | Online, WLAN-Qualität, Batterie | Temperatur, Luftfeuchtigkeit | – |
+| **Grohe Sense** | Online, WLAN-Qualität, Batterie | Temperatur, Luftfeuchtigkeit (als Text ohne Balken, Stand beim Laden der Karten) | – |
 | **Grohe Sense Guard** | Online, WLAN-Qualität, Ventil-Warnung | Wassertemperatur, Durchfluss, Druck, Tagesverbrauch | Ventil, Leitungscheck, Snooze, Entnahmelimit, Bewässerungsmodus |
 | **Grohe Blue** | Online, WLAN-Qualität | CO₂ verbleibend, Filter verbleibend, Letzte Messung | Zapfen, CO₂ zurücksetzen, Filter zurücksetzen |
 
@@ -101,7 +101,7 @@ Jedes Icon öffnet einen kleinen Dialog für seine Funktion, mit einem farbigen 
 
 | Icon | Dialog |
 |---|---|
-| **Ventil** | Bestätigung: schließt das offene bzw. öffnet das geschlossene Ventil |
+| **Ventil** | Bestätigung: schließt das offene bzw. öffnet das geschlossene Ventil. Bei geschlossenem Ventil ist das Symbol ein oranges Sperrzeichen; nach dem Befehl werden die Karten neu geladen |
 | **Leitungscheck** | Bestätigung, dann Start des Leitungschecks – nur bei geschlossenem Ventil *(siehe Hinweis)* |
 | **Snooze** | Dauer (1–240 min) und **Start**; bei aktivem Snooze: **Stop** |
 | **Entnahmelimit** | Menge (0–2000 l) und **Speichern** |
@@ -133,7 +133,7 @@ Hosts wie devices, vis-2 oder admin bieten sie in ihrer Palette an; sie sieht au
 | Kopfzeile | Gerätebild, Name, Typ; Status-Symbole: Verbindung / WLAN-Qualität, Batterie (Sense), Ventil geschlossen (Sense Guard), Update verfügbar. Rot, wenn offline |
 | ⓘ-Button | Dialog mit Infos, die die Karte nicht zeigt, Punkte fett, Details (Kategorie und Zeitpunkt der Meldung) klein: Geräte-ID, Typ, Online, WLAN-Qualität, Update, letzte Messung, letzte Meldung mit Kategorie und Zeitpunkt; Sense Guard: Ø Verbrauch pro Tag / Monat, letzte Entnahme, Druckmessung (Zeitpunkt, Druckabfall, Leckage), Snooze-Dauer; Blue: Wartung (Filter laut App, letzte Reinigung / CO₂- / Filterwechsel, Zähler) und Betrieb (Betriebs- und Pumpenzeit, Zapfzyklen, Wasserlaufzeiten, Standzeit, Stromausfälle). Die States werden beim Öffnen einmal gelesen; Zeilen ohne Wert entfallen. Funktioniert auch, wenn das Gerät offline ist |
 | Werte | die Werte der Device-Manager-Kachel als kleine Zeilen (Sense: Temperatur, Luftfeuchte – die Batterie zeigt ihr Status-Symbol; Sense Guard: Ventil, Wassertemperatur, Durchfluss, Druck, Tages- / Gesamtverbrauch, Druckabfall; Blue: CO₂ und Filter in % und Litern) |
-| Symbole (Sense Guard) | je Funktion ein Symbol mit kleinem Dialog und farbigem Balken je Abschnitt, wie im Device Manager: Ventil (öffnen / schließen nach Rückfrage), Leitungscheck (nur bei geschlossenem Ventil), Snooze (**Start** mit Dauer / **Stop**), Entnahmelimit, Bewässerungsmodus (Start, Stop, Tage vier pro Zeile; in einem Aufruf gespeichert) |
+| Symbole (Sense Guard) | je Funktion ein Symbol mit kleinem Dialog und farbigem Balken je Abschnitt, wie im Device Manager: Ventil (öffnen / schließen nach Rückfrage; bei geschlossenem Ventil ein oranges Sperrzeichen), Leitungscheck (nur bei geschlossenem Ventil), Snooze (**Start** mit Dauer / **Stop**), Entnahmelimit, Bewässerungsmodus (Start, Stop, Tage vier pro Zeile; in einem Aufruf gespeichert) |
 | Symbole (Blue) | Zapfen (Art und Menge 50–2000 ml), CO₂ / Filter nach Rückfrage zurücksetzen |
 
 | Einstellung | Bedeutung |

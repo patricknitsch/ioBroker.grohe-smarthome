@@ -81,7 +81,7 @@ The card shows live status indicators and the key measurements in small text. Be
 
 | Device | Status indicators | Card values | Function icons |
 |---|---|---|---|
-| **Grohe Sense** | Online, WiFi quality, Battery | Temperature, Humidity | – |
+| **Grohe Sense** | Online, WiFi quality, Battery | Temperature, Humidity (as text without a bar, value at loading the cards) | – |
 | **Grohe Sense Guard** | Online, WiFi quality, Valve warning | Water temperature, Flow rate, Pressure, Daily consumption | Valve, Pipe check, Snooze, Water limit, Sprinkler mode |
 | **Grohe Blue** | Online, WiFi quality | CO₂ remaining, Filter remaining, Last measurement | Dispense, Reset CO₂, Reset filter |
 
@@ -101,7 +101,7 @@ Each icon opens a small dialog for its function, with a coloured bar above every
 
 | Icon | Dialog |
 |---|---|
-| **Valve** | Confirmation: closes the open valve or opens the closed one |
+| **Valve** | Confirmation: closes the open valve or opens the closed one. While the valve is closed the icon is an orange block sign; after the command the cards are reloaded |
 | **Pipe check** | Confirmation, then starts the pipe check – only with the valve closed *(see note below)* |
 | **Snooze** | Duration (1–240 min) and **Start**; while snooze is active: **Stop** |
 | **Water limit** | Withdrawal amount (0–2000 l) and **Save** |
@@ -133,7 +133,7 @@ Hosts such as devices, vis-2 or admin offer it in their palette; it looks like t
 | Header | appliance icon, name, type; status icons: connection / WiFi quality, battery (Sense), valve closed (Sense Guard), update available. Red when offline |
 | ⓘ button | dialog with information the card does not show, points in bold, details (category and time of the notification) small: appliance ID, type, online, WiFi quality, update, last measurement, latest notification with category and time; Sense Guard: average daily / monthly consumption, last withdrawal, pressure measurement (time, drop, leakage), snooze duration; Blue: maintenance (filter in the app, last cleaning / CO₂ / filter replacement, counters) and operation (operating and pump times, tap cycles, water running times, idle time, power cuts). The states are read once when the dialog opens; rows without a value are left out. Works while the appliance is offline |
 | Values | the values of the Device Manager tile as small rows (Sense: temperature, humidity – the battery is shown by its status icon; Sense Guard: valve, water temperature, flow rate, pressure, daily / total consumption, pressure drop; Blue: CO₂ and filter in % and liters) |
-| Icons (Sense Guard) | one icon per function, each with a small dialog with a coloured bar per part, as in the Device Manager: valve (open / close after a question), pipe check (only while the valve is closed), snooze (**Start** with duration / **Stop**), water limit, sprinkler mode (start, stop, days four per row; saved in one call) |
+| Icons (Sense Guard) | one icon per function, each with a small dialog with a coloured bar per part, as in the Device Manager: valve (open / close after a question; an orange block sign while the valve is closed), pipe check (only while the valve is closed), snooze (**Start** with duration / **Stop**), water limit, sprinkler mode (start, stop, days four per row; saved in one call) |
 | Icons (Blue) | dispense (type and amount 50–2000 ml), reset CO₂ / filter after a question |
 
 | Setting | Meaning |
