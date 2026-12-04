@@ -44,6 +44,7 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 	### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+* (patricknitsch) Device Manager: smaller cards and a compact, more subtle Controls tab
 * (patricknitsch) Fix repository checker warnings W5042 and W8905: build script moved to `scripts/`, Dependabot also covers `src-webcomponents/`
 
 ### 0.8.0 (2026-11-19)

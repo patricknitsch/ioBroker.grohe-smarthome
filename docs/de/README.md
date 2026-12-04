@@ -77,7 +77,7 @@ Der Adapter ist in den ioBroker **Device Manager** integriert. Wähle ein regist
 
 ### Gerätekachel
 
-Jede Kachel zeigt Live-Status-Indikatoren und die wichtigsten Messwerte auf einen Blick.
+Die Kacheln sind kompakte Karten: Live-Status-Indikatoren und die wichtigsten Messwerte in kleiner Schrift; die Karte des Sense Guard hat zusätzlich zwei kleine Buttons zum Öffnen und Schließen des Ventils.
 
 | Gerät | Status-Indikatoren | Kachel-Werte |
 |---|---|---|
@@ -95,21 +95,21 @@ Klick auf die Kachel öffnet die Detailansicht. Der **Info**-Tab zeigt:
 
 ### Detailansicht (Tab „Steuerung")
 
-Der **Steuerungs**-Tab ist für Grohe Sense Guard und Grohe Blue verfügbar. Die Steuerungen sind in Funktionsgruppen aufgeteilt, jeweils durch einen Trennstrich voneinander abgegrenzt.
+Der **Steuerungs**-Tab ist für Grohe Sense Guard und Grohe Blue verfügbar. Er ist ein kompaktes Formular: eine Zeile je Funktion, links der Name, daneben die Eingaben und kleine Buttons. Auf dem Smartphone rutschen die Felder unter den Namen.
 
 **Grohe Sense Guard – Steuerungs-Tab:**
 
 | Gruppe | Steuerungen |
 |---|---|
-| **Ventilsteuerung** | Ventil öffnen (Button), Ventil schließen (Button) |
-| **Druckmessung** | Starten (Button) – *Ventil muss geschlossen sein (siehe Hinweis)* |
-| **Snooze** | Aktiv-Anzeige (nur lesen), Dauer-Eingabe (1–240 min), Snooze starten (Button), Snooze beenden (Button) |
-| **Wasserlimits** | Entnahmelimit-Eingabe (0–2000 l) |
-| **Bewässerungsmodus** | Startzeit (Std + min), Stoppzeit (Std + min), Aktive Tage (Mo–So), Status (gespeichert / ungespeichert), Speichern (Button) |
+| **Ventil** | Öffnen (Button), Schließen (Button) |
+| **Leitungscheck** | Starten (Button) – *Ventil muss geschlossen sein (siehe Hinweis)* |
+| **Snooze** | Dauer-Eingabe (1–240 min), Starten (Button), Beenden (Button), darunter „Snooze aktiv / inaktiv“ |
+| **Entnahmelimit** | Entnahmemenge (0–2000 l) |
+| **Bewässerungsmodus** | Start (Stunde + Minute), Stopp (Stunde + Minute), Tage (Mo–So), Status (gespeichert / ungespeichert), Speichern (Button) |
 
 > **Hinweis zur Druckmessung:** Der Leitungscheck (Pipe Check) wird vom Gerät **automatisch** durchgeführt – typischerweise nachts, wenn kein Wasserfluss erkannt wird. Der Start-Button sendet den Befehl `measure_now`, den das Gerät nur ausführt, wenn das **Ventil geschlossen** ist und kein Wasser fließt. Die Ergebnisse sind immer in den `pressureMeasurement.*`-States zu sehen, unabhängig davon, ob der Test manuell oder automatisch ausgelöst wurde. Die Grohe App bietet ebenfalls keine manuelle Auslösung.
 
-> **Hinweis zum Bewässerungsmodus:** Änderungen an einzelnen Bewässerungsfeldern (Zeiten, Tages-Schalter) werden lokal bestätigt, aber **nicht** sofort an die API gesendet. Erst durch den Button **„Bewässerung speichern"** werden alle Werte in einem einzigen API-Aufruf übertragen. So werden unnötige API-Aufrufe beim Umschalten einzelner Wochentage vermieden.
+> **Hinweis zum Bewässerungsmodus:** Änderungen an einzelnen Bewässerungsfeldern (Zeiten, Tages-Schalter) werden lokal bestätigt, aber **nicht** sofort an die API gesendet. Erst durch den Button **„Speichern"** im Bewässerungsmodus werden alle Werte in einem einzigen API-Aufruf übertragen. So werden unnötige API-Aufrufe beim Umschalten einzelner Wochentage vermieden.
 
 > **Hinweis zu Entnahmelimit und Bewässerungseinstellungen:** Diese Werte werden bei jedem Poll aus den Dashboard-Daten übernommen (ohne zusätzlichen API-Aufruf). Liefert das Dashboard keine Konfiguration, wird sie jeden 10. Poll über `/details` gelesen. Änderungen aus der Grohe App erscheinen daher normalerweise beim nächsten Poll in ioBroker. Solange `controls.sprinkler.pending` = `true` ist (ungespeicherte Änderungen), werden die Bewässerungsfelder **nicht** von der API überschrieben.
 

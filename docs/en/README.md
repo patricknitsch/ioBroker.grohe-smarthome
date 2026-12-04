@@ -77,7 +77,7 @@ The adapter integrates with the ioBroker **Device Manager**. Select a registered
 
 ### Device tile
 
-Each tile shows live status indicators and key measurements at a glance.
+The tiles are compact cards: live status indicators and the key measurements in small text; the Sense Guard card also has two small buttons to open and close the valve.
 
 | Device | Status indicators | Tile values |
 |---|---|---|
@@ -95,21 +95,21 @@ Click the tile to open the detail view. The **Info** tab shows:
 
 ### Detail view (Controls tab)
 
-The **Controls** tab is available for Grohe Sense Guard and Grohe Blue devices. It is organized in function groups, each separated by a divider.
+The **Controls** tab is available for Grohe Sense Guard and Grohe Blue devices. It is a compact form: one row per function with the name on the left and the inputs and small buttons beside it. On a phone the fields move below the name.
 
 **Grohe Sense Guard – Controls tab:**
 
 | Group | Controls |
 |---|---|
-| **Valve control** | Open valve button, Close valve button |
-| **Pressure measurement** | Start button *(valve must be closed – see note below)* |
-| **Snooze** | Active indicator (read-only), Duration input (1–240 min), Start snooze button, Stop snooze button |
-| **Water limits** | Withdrawal amount limit input (0–2000 l) |
-| **Sprinkler mode** | Start time (h + min), Stop time (h + min), Active days (Mon–Sun), Status (saved / unsaved), Save button |
+| **Valve** | Open button, Close button |
+| **Pipe check** | Start button *(valve must be closed – see note below)* |
+| **Snooze** | Duration input (1–240 min), Start button, Stop button, below it "Snooze active / inactive" |
+| **Water limit** | Withdrawal amount (0–2000 l) |
+| **Sprinkler mode** | Start (hour + minute), Stop (hour + minute), Days (Mon–Sun), Status (saved / unsaved), Save button |
 
 > **Note on pressure measurement:** The pipe check (Leitungscheck) is performed automatically by the device – typically overnight when no water is flowing. Pressing the start button sends the `measure_now` command, which the device will only execute when the **valve is closed** and no water is flowing. The results are always shown in the `pressureMeasurement.*` states regardless of whether the test was triggered manually or automatically.
 
-> **Note on sprinkler settings:** Changes to individual sprinkler fields (times, day switches) are acknowledged locally but **not** sent to the API immediately. Press **Save sprinkler settings** to send all values in a single API call. This avoids triggering 7+ API calls when toggling weekdays one by one.
+> **Note on sprinkler settings:** Changes to individual sprinkler fields (times, day switches) are acknowledged locally but **not** sent to the API immediately. Press **Save** in the sprinkler mode to send all values in a single API call. This avoids triggering 7+ API calls when toggling weekdays one by one.
 
 > **Note on withdrawal amount limit and sprinkler settings:** These values are taken from the dashboard data on every poll (no extra API call). If the dashboard carries no config, it is read via `/details` every 10th poll. Changes made in the Grohe app therefore usually show up in ioBroker on the next poll. While `controls.sprinkler.pending` is `true` (unsaved changes), the sprinkler fields are **not** overwritten by the API.
 
