@@ -126,15 +126,15 @@ Each icon opens a small dialog for its function, with a coloured bar above every
 ## Web component
 
 The adapter brings the web component **Grohe appliance** (`<iob-grohe-device-card>`, [ioBroker web-components](https://github.com/ioBroker/web-components)).
-Hosts such as devices, vis-2 or admin offer it in their palette; it looks like the Device Manager card.
+Hosts such as devices, vis-2 or admin offer it in their palette; it looks like the small Device Manager card.
 
 | Part | Content |
 |---|---|
 | Header | appliance icon, name, type; status icons: connection / WiFi quality, battery (Sense), valve closed (Sense Guard), update available. Red when offline |
-| ⓘ button | dialog with information the card does not show: appliance ID, type, online, WiFi quality, update, last measurement, latest notification with category and time; Sense Guard: average daily / monthly consumption, last withdrawal, pressure measurement (time, drop, leakage), snooze duration; Blue: maintenance (filter in the app, last cleaning / CO₂ / filter replacement, counters) and operation (operating and pump times, tap cycles, water running times, idle time, power cuts). The states are read once when the dialog opens; rows without a value are left out. Works while the appliance is offline |
-| **Info** tab | the values of the Device Manager tile (Sense: temperature, humidity, battery; Sense Guard: valve, water temperature, flow rate, pressure, daily / total consumption, pressure drop; Blue: CO₂ and filter in % and liters), last measurement and latest notification |
-| **Controls** tab (Sense Guard) | open / close valve, start pressure measurement (only while the valve is closed), start snooze (asks for the duration) / stop snooze, withdrawal amount limit, sprinkler mode (times and days in one dialog, saved in one call) |
-| **Controls** tab (Blue) | tap type, amount (± 50 ml), dispense; reset CO₂ / filter after a confirmation |
+| ⓘ button | dialog with information the card does not show, points in bold, details (category and time of the notification) small: appliance ID, type, online, WiFi quality, update, last measurement, latest notification with category and time; Sense Guard: average daily / monthly consumption, last withdrawal, pressure measurement (time, drop, leakage), snooze duration; Blue: maintenance (filter in the app, last cleaning / CO₂ / filter replacement, counters) and operation (operating and pump times, tap cycles, water running times, idle time, power cuts). The states are read once when the dialog opens; rows without a value are left out. Works while the appliance is offline |
+| Values | the values of the Device Manager tile as small rows (Sense: temperature, humidity – the battery is shown by its status icon; Sense Guard: valve, water temperature, flow rate, pressure, daily / total consumption, pressure drop; Blue: CO₂ and filter in % and liters) |
+| Icons (Sense Guard) | one icon per function, each with a small dialog with a coloured bar per part, as in the Device Manager: valve (open / close after a question), pipe check (only while the valve is closed), snooze (**Start** with duration / **Stop**), water limit, sprinkler mode (start, stop, days four per row; saved in one call) |
+| Icons (Blue) | dispense (type and amount 50–2000 ml), reset CO₂ / filter after a question |
 
 | Setting | Meaning |
 |---|---|
@@ -144,7 +144,7 @@ Hosts such as devices, vis-2 or admin offer it in their palette; it looks like t
 Commands go through the same `controls.*` states as the Device Manager, so the adapter handles them as usual:
 values first (e.g. `controls.snooze.duration`, `controls.tapType`, `controls.tapAmount`), the trigger last. The card
 sends no extra requests to the Grohe cloud and does not change the polling strategy. While an appliance is offline
-the controls are disabled; in the editor of a host the card writes nothing.
+the icons are disabled; in the editor of a host the card writes nothing.
 
 | Host | Note |
 |---|---|
