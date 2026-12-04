@@ -87,7 +87,7 @@ Die Karte zeigt Live-Status-Indikatoren und die wichtigsten Messwerte in kleiner
 
 ### Detailansicht
 
-Klick auf die Karte öffnet die Detailansicht: eine kompakte Liste (Werte in kleiner Schrift, ✓ / ✗ für ja / nein; die Geräte-ID lässt sich kopieren) mit
+Klick auf die Karte öffnet die Detailansicht: eine kompakte Liste wie beim Shelly-Adapter – jeder Punkt fett mit seinem Wert beim Öffnen (✓ / ✗ für ja / nein, Punkte ohne Wert entfallen; die Geräte-ID lässt sich kopieren), Unterpunkte (Zeit der Meldung, CO₂ und Filter in Litern) klein und gedimmt unter ihrem Punkt. Sie zeigt
 
 - Geräte-ID, Typ, Online-Status, Update verfügbar, WLAN-Qualität
 - Letzte Benachrichtigung und Zeitstempel

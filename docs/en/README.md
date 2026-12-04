@@ -87,7 +87,7 @@ The card shows live status indicators and the key measurements in small text. Be
 
 ### Detail view
 
-Click the card to open the detail view: a compact list (values in small text, ✓ / ✗ for yes / no; the appliance ID can be copied) with
+Click the card to open the detail view: a compact list as in the Shelly adapter – every point in bold with its value when the view opens (✓ / ✗ for yes / no, points without a value are left out; the appliance ID can be copied), sub-points (notification time, CO₂ and filter in litres) small and dimmed below their point. It shows
 
 - Appliance ID, device type, online status, update available, WiFi quality
 - Latest notification message and timestamp
