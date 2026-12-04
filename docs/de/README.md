@@ -156,6 +156,23 @@ Quelle: `src-webcomponents/`; `npm run build` bündelt sie nach `admin/webcompon
 
 ---
 
+## MCP und Agenten-Hilfe
+
+Der Adapter beantwortet die Nachricht `help` (`common.supportedMessages.help`). Agenten wie
+[pi-agent](https://github.com/sadam6752-tech/ioBroker.pi-agent#commands-to-other-adapters) lesen sie mit ihrem Tool
+`adapter_help` und erfahren, welche States der Geräte sie lesen und schreiben können, wie die Steuerungen funktionieren
+(erst die Werte, zuletzt der Auslöser) und worauf sie achten müssen (Ventil, Wasserausgabe, Rate-Limits). Der Befehl
+liest nur.
+
+```javascript
+sendTo('grohe-smarthome.0', 'help', {}, response => log(response.help));
+```
+
+Die Antwort enthält den Text `help` und die Liste `commands` mit `{ command: 'help', write: false }`. Gesteuert werden
+die Geräte über ihre beschreibbaren `controls.*`-States mit `ack: false`.
+
+---
+
 ## ioBroker-Staatsstruktur
 
 Geräte werden unterhalb des Adapter-Namespaces angelegt:
@@ -354,7 +371,7 @@ Die Bewässerungseinstellungen werden bei jedem Poll aus den Dashboard-Daten akt
 <applianceId>.controls.resetFilter      boolean button
 ```
 
-Wenn `dispenseTrigger` auf `true` gesetzt wird, liest der Adapter `tapType` und `tapAmount`, führt den Zapfvorgang aus und setzt anschließend alle drei States auf `false` / `0` zurück.
+Wenn `dispenseTrigger` auf `true` gesetzt wird, liest der Adapter `tapType` und `tapAmount`, führt den Zapfvorgang aus und setzt anschließend `dispenseTrigger` auf `false` zurück. `tapType` und `tapAmount` behalten ihre Werte für den nächsten Zapfvorgang.
 
 ---
 
@@ -444,6 +461,7 @@ Der Fallback-Modus wird einmalig beim Start erkannt und für die gesamte Laufzei
 | `lib/device-manager.js` | Device-Manager-Integration: Karten, Detailansicht, Templates je Gerätetyp |
 | `lib/dm-actions.js` | Funktionen der Device-Manager-Karten: ein Icon und Dialog je Funktion |
 | `lib/web-components.js` | Backend der Web-Komponente: Geräteliste für ihre Einstellungen (`getDevices`) |
+| `lib/help.js` | Antwort auf die Nachricht `help` für Agenten (MCP, pi-agent `adapter_help`) |
 | `src-webcomponents/` | Quelle der Web-Komponente (Browser-ESM); `npm run build` bündelt sie nach `admin/webcomponents/` |
 | `admin/webcomponents/` | Manifest der Web-Komponente (handgeschrieben), Icon und gebautes Modul |
 | `lib/groheClient.js` | Grohe-API-Client: authentifizierte Requests, Token-Erneuerung / Neuanmeldung bei 401 |

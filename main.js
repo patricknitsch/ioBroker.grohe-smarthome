@@ -13,6 +13,7 @@ const {
 } = require('./lib/notificationMessages');
 const { dumpApiStructure } = require('./lib/apiDump');
 const { getDeviceOptions } = require('./lib/web-components');
+const { getAdapterHelp } = require('./lib/help');
 
 // Device type constants (same as GroheTypes in Python grohe package)
 const GROHE_SENSE = 101;
@@ -1683,6 +1684,13 @@ class GroheSmarthome extends utils.Adapter {
 	/* ================================================================== */
 
 	onMessage(obj) {
+		if (obj?.command === 'help') {
+			// description of the instance for agents (common.supportedMessages.help, e.g. pi-agent adapter_help)
+			if (obj.callback) {
+				this.sendTo(obj.from, obj.command, getAdapterHelp(this.namespace, this.config), obj.callback);
+			}
+			return;
+		}
 		if (obj?.command === 'getDevices') {
 			// settings of the web component (selectSendTo)
 			getDeviceOptions(this)
