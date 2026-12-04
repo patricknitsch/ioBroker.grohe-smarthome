@@ -44,6 +44,7 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 	### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+* (patricknitsch) Agents (MCP, e.g. pi-agent) can ask the adapter for help: it describes its states and controls
 * (patricknitsch) Fix repository checker warnings W5042 and W8905: build script moved to `scripts/`, Dependabot also covers `src-webcomponents/`
 
 ### 0.8.0 (2026-11-19)

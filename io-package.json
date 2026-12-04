@@ -151,7 +151,8 @@
       "webcomponents/device-card.json"
     ],
     "supportedMessages": {
-      "deviceManager": true
+      "deviceManager": true,
+      "help": true
     },
     "dependencies": [
       {

@@ -155,6 +155,22 @@ Source: `src-webcomponents/`; `npm run build` bundles it into `admin/webcomponen
 
 ---
 
+## MCP and agent help
+
+The adapter answers the message `help` (`common.supportedMessages.help`). Agents such as
+[pi-agent](https://github.com/sadam6752-tech/ioBroker.pi-agent#commands-to-other-adapters) read it with their tool
+`adapter_help` and learn which states of the appliances they can read and write, how the controls work (values first,
+trigger last) and what to be careful with (valve, dispensing, rate limits). The command only reads.
+
+```javascript
+sendTo('grohe-smarthome.0', 'help', {}, response => log(response.help));
+```
+
+The answer contains the text `help` and the list `commands` with `{ command: 'help', write: false }`. The appliances
+are controlled through their writable `controls.*` states with `ack: false`.
+
+---
+
 ## ioBroker State Structure
 
 Devices are created under the adapter namespace:
@@ -442,6 +458,7 @@ Fallback mode is detected once on startup and maintained for the lifetime of the
 | `main.js` | Adapter core: polling, state management, command handling, Device Manager messages |
 | `lib/device-manager.js` | Device Manager integration: tiles, info/controls tabs, per-device templates |
 | `lib/web-components.js` | Backend of the web component: appliance list for its settings (`getDevices`) |
+| `lib/help.js` | Answer to the message `help` for agents (MCP, pi-agent `adapter_help`) |
 | `src-webcomponents/` | Web component source (browser ESM); bundled into `admin/webcomponents/` by `npm run build` |
 | `admin/webcomponents/` | Web component manifest (hand-written), icon and built module |
 | `lib/groheClient.js` | Grohe API client: authenticated requests, token renewal / re-login on 401 |
