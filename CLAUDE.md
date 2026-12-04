@@ -11,6 +11,7 @@ Guidelines for working on **ioBroker.grohe-smarthome**, an ioBroker adapter for 
 | `lib/groheClient.js` | Grohe API client (authenticated requests, token renewal, endpoints) |
 | `lib/waterConsumptionTracker.js` | Persistent total water consumption of the Sense Guard |
 | `lib/device-manager.js` | Device Manager UI (`@iobroker/dm-utils`) |
+| `lib/dm-actions.js` | Functions of the Device Manager cards: one icon with its dialog / confirmation per function |
 | `lib/notificationManager.js`, `lib/notificationMessages.js` | Push notifications and their localized texts |
 | `lib/apiDump.js` | Raw API structure dump for diagnostics |
 | `lib/web-components.js` | Backend of the web component: appliance list for its settings (`getDevices`) |

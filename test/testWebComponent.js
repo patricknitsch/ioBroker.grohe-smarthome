@@ -75,7 +75,12 @@ describe('web component: element', function () {
 	});
 
 	const OBJECTS = {
-		[GUARD]: { _id: GUARD, type: 'device', common: { name: 'Keller (Sense Guard)' }, native: { type: 'SENSE_GUARD' } },
+		[GUARD]: {
+			_id: GUARD,
+			type: 'device',
+			common: { name: 'Keller (Sense Guard)' },
+			native: { type: 'SENSE_GUARD' },
+		},
 		[BLUE]: { _id: BLUE, type: 'device', common: { name: 'Küche (Blue)' }, native: { type: 'BLUE_HOME' } },
 		[SENSE]: { _id: SENSE, type: 'device', common: { name: 'Bad (Sense)' }, native: { type: 'SENSE' } },
 	};
@@ -92,7 +97,8 @@ describe('web component: element', function () {
 		return {
 			writes,
 			systemLang: 'de',
-			subscribeState: async (ids, cb) => (Array.isArray(ids) ? ids : [ids]).forEach(id => cb(id, states[id] || null)),
+			subscribeState: async (ids, cb) =>
+				(Array.isArray(ids) ? ids : [ids]).forEach(id => cb(id, states[id] || null)),
 			unsubscribeState: () => {},
 			getState: async id => states[id] || null,
 			getObject: async id => OBJECTS[id] || null,
@@ -139,49 +145,121 @@ describe('web component: element', function () {
 	};
 
 	/**
-	 * @param {any} el element
-	 * @param {string} tab tab to show
+	 * Dialogs of a host that fill in the fields of the dialog of a function and press one of its buttons
+	 *
+	 * @param {Record<string, unknown> | null} values field values to set; null: cancel
+	 * @param {any[]} [requests] receives the requests
 	 */
-	async function showTab(el, tab) {
-		el.shadowRoot.querySelector(`[data-tab="${tab}"]`).click();
+	function answer(values, requests = []) {
+		return {
+			open: r =>
+				new Promise(resolve => {
+					requests.push(r);
+					r.element.addEventListener('iob-dialog-close', e => resolve(e.detail));
+					const root = r.element.shadowRoot;
+					if (values === null) {
+						root.querySelector('[data-close]').click();
+						return;
+					}
+					for (const [name, value] of Object.entries(values)) {
+						for (const input of root.querySelectorAll(`input[name="${name}"]`)) {
+							if (input.type === 'checkbox') {
+								input.checked = value === true;
+							} else if (input.type === 'radio') {
+								input.checked = Number(input.value) === value;
+							} else {
+								input.value = String(value);
+							}
+						}
+					}
+					root.querySelector('form').dispatchEvent(
+						new globalThis.window.Event('submit', { cancelable: true }),
+					);
+				}),
+		};
+	}
+
+	/**
+	 * @param {any} el element
+	 * @param {string} action function to open
+	 */
+	async function press(el, action) {
+		el.shadowRoot.querySelector(`[data-action="${action}"]`).click();
+		await tick();
 		await tick();
 	}
 
-	it('shows name, type and the values of a Sense Guard', async () => {
+	it('shows name, type and the values of a Sense Guard as small rows, with one icon per function', async () => {
 		const el = await mount(mockSocket(guardValues), { device: GUARD });
 		const root = el.shadowRoot;
 		assert.equal(root.querySelector('.name').textContent, 'Keller (Sense Guard)');
 		assert.equal(root.querySelector('.sub').textContent, 'Grohe Sense Guard');
-		assert.match(root.querySelector('.values').textContent, /14,3/);
-		assert.match(root.querySelector('.values').textContent, /Offen/);
-		assert.ok(root.querySelector('[data-tab="controls"]'));
+		assert.match(root.querySelector('.values').textContent, /14,3 °C/);
+		assert.match(root.querySelector('.values').textContent, /Ventil\s*Offen/);
+		assert.equal(root.querySelector('.tabs'), null);
+		assert.deepEqual(
+			[...root.querySelectorAll('.action')].map(b => b.dataset.action),
+			['valve', 'pipeCheck', 'snooze', 'limit', 'sprinkler'],
+		);
 		el.remove();
 	});
 
-	it('opens and closes the valve through the control states', async () => {
+	it('closes the valve after asking', async () => {
 		const socket = mockSocket(guardValues);
 		const el = await mount(socket, { device: GUARD });
-		await showTab(el, 'controls');
-		el.shadowRoot.querySelector('[data-action="valveClose"]').click();
-		await tick();
+		/** @type {any[]} */
+		const requests = [];
+		el.dialogs = answer({}, requests);
+		await press(el, 'valve');
+		assert.match(requests[0].element.shadowRoot.textContent, /Schließen\?/);
 		assert.deepEqual(socket.writes, [[`${GUARD}.controls.valveClose`, true]]);
 		el.remove();
 	});
 
-	it('does not start a pressure measurement while the valve is open', async () => {
-		const el = await mount(mockSocket(guardValues), { device: GUARD });
-		await showTab(el, 'controls');
-		assert.ok(el.shadowRoot.querySelector('[data-action="pressure"]').disabled);
+	it('shows a closed valve in the icon of the valve', async () => {
+		const el = await mount(mockSocket({ ...guardValues, [`${GUARD}.valveOpen`]: false }), { device: GUARD });
+		const valve = el.shadowRoot.querySelector('[data-action="valve"]');
+		assert.ok(valve.classList.contains('closed'));
+		assert.equal(valve.title, 'Ventil (geschlossen)');
+		assert.match(valve.innerHTML, /#ff9800/);
+		el.remove();
+		const open = await mount(mockSocket(guardValues), { device: GUARD });
+		assert.ok(!open.shadowRoot.querySelector('[data-action="valve"]').classList.contains('closed'));
+		open.remove();
+	});
+
+	it('does not start a pipe check while the valve is open', async () => {
+		const socket = mockSocket(guardValues);
+		const el = await mount(socket, { device: GUARD });
+		/** @type {any[]} */
+		const requests = [];
+		el.dialogs = answer({}, requests);
+		await press(el, 'pipeCheck');
+		assert.match(requests[0].element.shadowRoot.textContent, /Erst das Ventil schließen/);
+		assert.equal(requests[0].element.shadowRoot.querySelector('button[type="submit"]'), null);
+		assert.deepEqual(socket.writes, []);
+		el.remove();
+	});
+
+	it('starts a pipe check with the valve closed', async () => {
+		const socket = mockSocket({ ...guardValues, [`${GUARD}.valveOpen`]: false });
+		const el = await mount(socket, { device: GUARD });
+		el.dialogs = answer({});
+		await press(el, 'pipeCheck');
+		assert.deepEqual(socket.writes, [[`${GUARD}.controls.startPressureMeasurement`, true]]);
 		el.remove();
 	});
 
 	it('stores the snooze duration before starting the snooze', async () => {
 		const socket = mockSocket(guardValues);
 		const el = await mount(socket, { device: GUARD });
-		el.dialogs = { open: async () => ({ duration: 60 }) };
-		await showTab(el, 'controls');
-		el.shadowRoot.querySelector('[data-action="snoozeStart"]').click();
-		await tick();
+		/** @type {any[]} */
+		const requests = [];
+		el.dialogs = answer({ duration: 60 }, requests);
+		await press(el, 'snooze');
+		const root = requests[0].element.shadowRoot;
+		assert.equal(root.querySelector('.bar').textContent, 'Alarme stummschalten');
+		assert.equal(root.querySelector('button[type="submit"]').textContent, 'Start');
 		assert.deepEqual(socket.writes, [
 			[`${GUARD}.controls.snooze.duration`, 60],
 			[`${GUARD}.controls.snooze.start`, true],
@@ -189,25 +267,38 @@ describe('web component: element', function () {
 		el.remove();
 	});
 
+	it('stops an active snooze', async () => {
+		const socket = mockSocket({ ...guardValues, [`${GUARD}.controls.snooze.active`]: true });
+		const el = await mount(socket, { device: GUARD });
+		/** @type {any[]} */
+		const requests = [];
+		el.dialogs = answer({}, requests);
+		await press(el, 'snooze');
+		assert.equal(requests[0].element.shadowRoot.querySelector('button[type="submit"]').textContent, 'Stop');
+		assert.deepEqual(socket.writes, [[`${GUARD}.controls.snooze.stop`, true]]);
+		el.remove();
+	});
+
 	it('writes the sprinkler values, then saves them', async () => {
 		const socket = mockSocket(guardValues);
 		const el = await mount(socket, { device: GUARD });
-		/** @type {any} */
-		let request;
-		el.dialogs = {
-			open: async r => {
-				request = r;
-				return { ...r.data, startHour: 5, activeSunday: true };
-			},
-		};
-		await showTab(el, 'controls');
-		el.shadowRoot.querySelector('[data-action="sprinkler"]').click();
-		await tick();
-		assert.equal(request.data.startHour, 6);
-		assert.equal(request.data.activeMonday, true);
+		/** @type {any[]} */
+		const requests = [];
+		el.dialogs = answer({ startHour: 5, activeSunday: true }, requests);
+		await press(el, 'sprinkler');
+		const root = requests[0].element.shadowRoot;
+		assert.deepEqual(
+			[...root.querySelectorAll('.bar')].map(b => b.textContent),
+			['Start', 'Stop', 'Tage'],
+		);
+		// four days per row, so they fit on a phone
+		assert.match(root.querySelectorAll('.grid')[2].getAttribute('style'), /repeat\(4,/);
+		assert.equal(root.querySelector('input[name="activeMonday"]').checked, true);
 		const writes = Object.fromEntries(socket.writes);
 		assert.equal(writes[`${GUARD}.controls.sprinkler.startHour`], 5);
+		assert.equal(writes[`${GUARD}.controls.sprinkler.activeMonday`], true);
 		assert.equal(writes[`${GUARD}.controls.sprinkler.activeSunday`], true);
+		assert.equal(writes[`${GUARD}.controls.sprinkler.activeTuesday`], false);
 		assert.deepEqual(socket.writes.at(-1), [`${GUARD}.controls.sprinkler.save`, true]);
 		el.remove();
 	});
@@ -215,10 +306,9 @@ describe('web component: element', function () {
 	it('sends nothing when a dialog is cancelled', async () => {
 		const socket = mockSocket(guardValues);
 		const el = await mount(socket, { device: GUARD });
-		el.dialogs = { open: async () => null };
-		await showTab(el, 'controls');
-		el.shadowRoot.querySelector('[data-action="limit"]').click();
-		await tick();
+		el.dialogs = answer(null);
+		await press(el, 'limit');
+		await press(el, 'valve');
 		assert.deepEqual(socket.writes, []);
 		el.remove();
 	});
@@ -231,14 +321,12 @@ describe('web component: element', function () {
 			[`${BLUE}.controls.tapAmount`]: 250,
 		});
 		const el = await mount(socket, { device: BLUE });
-		await showTab(el, 'controls');
-		const root = el.shadowRoot;
-		root.querySelector('[data-tap-type="3"]').click();
-		await tick();
-		root.querySelector('[data-amount="1"]').click();
-		await tick();
-		root.querySelector('[data-action="dispense"]').click();
-		await tick();
+		assert.deepEqual(
+			[...el.shadowRoot.querySelectorAll('.action')].map(b => b.dataset.action),
+			['dispense', 'resetCo2', 'resetFilter'],
+		);
+		el.dialogs = answer({ tapType: 3, tapAmount: 310 });
+		await press(el, 'dispense');
 		assert.deepEqual(socket.writes, [
 			[`${BLUE}.controls.tapType`, 3],
 			[`${BLUE}.controls.tapAmount`, 300],
@@ -250,38 +338,36 @@ describe('web component: element', function () {
 	it('asks before resetting the CO₂ counter', async () => {
 		const socket = mockSocket({ [`${BLUE}.status.online`]: true });
 		const el = await mount(socket, { device: BLUE });
-		el.dialogs = { open: async () => null };
-		await showTab(el, 'controls');
-		el.shadowRoot.querySelector('[data-action="resetCo2"]').click();
-		await tick();
+		el.dialogs = answer(null);
+		await press(el, 'resetCo2');
 		assert.deepEqual(socket.writes, []);
-		el.dialogs = { open: async () => ({}) };
-		el.shadowRoot.querySelector('[data-action="resetCo2"]').click();
-		await tick();
+		el.dialogs = answer({});
+		await press(el, 'resetCo2');
 		assert.deepEqual(socket.writes, [[`${BLUE}.controls.resetCo2`, true]]);
 		el.remove();
 	});
 
-	it('shows a Sense without a controls tab', async () => {
+	it('shows a Sense without functions and without the battery value, which the status icon shows', async () => {
 		const el = await mount(
 			mockSocket({ [`${SENSE}.status.online`]: true, [`${SENSE}.temperature`]: 21.5, [`${SENSE}.battery`]: 80 }),
 			{ device: SENSE },
 		);
 		const root = el.shadowRoot;
-		assert.equal(root.querySelector('.tabs'), null);
+		assert.equal(root.querySelector('.actions'), null);
 		assert.match(root.querySelector('.values').textContent, /21,5/);
+		assert.doesNotMatch(root.querySelector('.values').textContent, /Batterie/);
+		assert.match(root.querySelector('.status').textContent, /80%/);
 		el.remove();
 	});
 
-	it('disables the controls of an offline appliance', async () => {
+	it('disables the functions of an offline appliance', async () => {
 		const socket = mockSocket({ ...guardValues, [`${GUARD}.status.online`]: false });
 		const el = await mount(socket, { device: GUARD });
-		await showTab(el, 'controls');
 		const root = el.shadowRoot;
 		assert.ok(root.querySelector('.header.offline'));
-		assert.ok(root.querySelector('[data-action="valveClose"]').disabled);
-		root.querySelector('[data-action="valveClose"]').click();
-		await tick();
+		assert.ok(root.querySelector('[data-action="valve"]').disabled);
+		el.dialogs = answer({});
+		await press(el, 'valve');
 		assert.deepEqual(socket.writes, []);
 		el.remove();
 	});
@@ -289,11 +375,10 @@ describe('web component: element', function () {
 	it('writes nothing in edit mode', async () => {
 		const socket = mockSocket(guardValues);
 		const el = await mount(socket, { device: GUARD });
-		await showTab(el, 'controls');
 		el.editMode = true;
 		await tick();
-		el.shadowRoot.querySelector('[data-action="valveClose"]').click();
-		await tick();
+		el.dialogs = answer({});
+		await press(el, 'valve');
 		assert.deepEqual(socket.writes, []);
 		el.remove();
 	});
@@ -320,10 +405,14 @@ describe('web component: element', function () {
 		await tick();
 		assert.ok(request.element, 'element dialog');
 		const text = request.element.shadowRoot.textContent;
-		assert.match(text, /Geräte-ID\s*guard1/);
-		assert.match(text, /Ø pro Tag\s*152 l/);
-		assert.match(text, /Leckage erkannt\s*Nein/);
-		assert.match(text, /Kategorie\s*Information/);
+		assert.match(text, /Geräte-ID:\s*guard1/);
+		assert.match(text, /Ø pro Tag:\s*152 l/);
+		assert.match(text, /Leckage erkannt:\s*Nein/);
+		assert.match(text, /Kategorie:\s*Information/);
+		// points bold, details of a point small and dimmed
+		const root = request.element.shadowRoot;
+		assert.equal(root.querySelector('.row b').textContent, 'Geräte-ID:');
+		assert.match(root.querySelector('.row.sub').textContent, /Kategorie/);
 		// rows without a value are left out
 		assert.doesNotMatch(text, /Leckage-Stufe/);
 		assert.deepEqual(socket.writes, []);
@@ -344,8 +433,8 @@ describe('web component: element', function () {
 		await tick();
 		await tick();
 		const text = request.element.shadowRoot.textContent;
-		assert.match(text, /Betriebszeit\s*4 d 2 h/);
-		assert.match(text, /Filterwechsel\s*3/);
+		assert.match(text, /Betriebszeit:\s*4 d 2 h/);
+		assert.match(text, /Filterwechsel:\s*3/);
 		el.remove();
 	});
 

@@ -73,67 +73,68 @@ Aktiviere Push-Benachrichtigungen, um über Geräteereignisse informiert zu werd
 
 ## Device Manager
 
-Der Adapter ist in den ioBroker **Device Manager** integriert. Wähle ein registriertes Grohe-Gerät aus, um dessen Kachel zu öffnen.
+Der Adapter ist in den ioBroker **Device Manager** integriert: eine kleine Karte je Grohe-Gerät, wie beim Shelly-Adapter.
 
-### Gerätekachel
+### Gerätekarte
 
-Jede Kachel zeigt Live-Status-Indikatoren und die wichtigsten Messwerte auf einen Blick.
+Die Karte zeigt Live-Status-Indikatoren und die wichtigsten Messwerte in kleiner Schrift. Darunter hat jede Funktion des Geräts ein eigenes Icon (siehe [Funktionen](#funktionen)).
 
-| Gerät | Status-Indikatoren | Kachel-Werte |
-|---|---|---|
-| **Grohe Sense** | Online, WLAN-Qualität, Batterie | Temperatur, Luftfeuchtigkeit, Batterie |
-| **Grohe Sense Guard** | Online, WLAN-Qualität, Ventil-Warnung | Wassertemperatur, Durchfluss, Druck, Tagesverbrauch, Ventil öffnen / schließen |
-| **Grohe Blue** | Online, WLAN-Qualität | CO₂ verbleibend, Filter verbleibend, Letzte Messung |
+| Gerät | Status-Indikatoren | Karten-Werte | Funktions-Icons |
+|---|---|---|---|
+| **Grohe Sense** | Online, WLAN-Qualität, Batterie | Temperatur, Luftfeuchtigkeit (als Text ohne Balken, Stand beim Laden der Karten) | – |
+| **Grohe Sense Guard** | Online, WLAN-Qualität, Ventil-Warnung | Wassertemperatur, Durchfluss, Druck, Tagesverbrauch | Ventil, Leitungscheck, Snooze, Entnahmelimit, Bewässerungsmodus |
+| **Grohe Blue** | Online, WLAN-Qualität | CO₂ verbleibend, Filter verbleibend (als Text ohne Balken, Stand beim Laden der Karten), Letzte Messung | Zapfen, CO₂ zurücksetzen, Filter zurücksetzen |
 
-### Detailansicht (Tab „Info")
+### Detailansicht
 
-Klick auf die Kachel öffnet die Detailansicht. Der **Info**-Tab zeigt:
+Klick auf die Karte öffnet die Detailansicht: eine kompakte Liste wie beim Shelly-Adapter – jeder Punkt fett mit seinem Wert beim Öffnen (✓ / ✗ für ja / nein, Punkte ohne Wert entfallen; die Geräte-ID lässt sich kopieren), Unterpunkte (Zeit der Meldung, CO₂ und Filter in Litern) klein und gedimmt unter ihrem Punkt. Sie zeigt
 
 - Geräte-ID, Typ, Online-Status, Update verfügbar, WLAN-Qualität
 - Letzte Benachrichtigung und Zeitstempel
 - Gerätespezifische Messwerte (siehe Abschnitte je Gerätetyp)
 
-### Detailansicht (Tab „Steuerung")
+### Funktionen
 
-Der **Steuerungs**-Tab ist für Grohe Sense Guard und Grohe Blue verfügbar. Die Steuerungen sind in Funktionsgruppen aufgeteilt, jeweils durch einen Trennstrich voneinander abgegrenzt.
+Jedes Icon öffnet einen kleinen Dialog für seine Funktion, mit einem farbigen Balken über jedem Teil, oder fragt nach einer Bestätigung. Die Funktionen schreiben dieselben `controls.*`-States wie Skripte. Solange das Gerät offline ist, zeigen sie nur einen Hinweis.
 
-**Grohe Sense Guard – Steuerungs-Tab:**
+**Grohe Sense Guard:**
 
-| Gruppe | Steuerungen |
+| Icon | Dialog |
 |---|---|
-| **Ventilsteuerung** | Ventil öffnen (Button), Ventil schließen (Button) |
-| **Druckmessung** | Starten (Button) – *Ventil muss geschlossen sein (siehe Hinweis)* |
-| **Snooze** | Aktiv-Anzeige (nur lesen), Dauer-Eingabe (1–240 min), Snooze starten (Button), Snooze beenden (Button) |
-| **Wasserlimits** | Entnahmelimit-Eingabe (0–2000 l) |
-| **Bewässerungsmodus** | Startzeit (Std + min), Stoppzeit (Std + min), Aktive Tage (Mo–So), Status (gespeichert / ungespeichert), Speichern (Button) |
+| **Ventil** | Bestätigung: schließt das offene bzw. öffnet das geschlossene Ventil. Bei geschlossenem Ventil ist das Symbol ein oranges Sperrzeichen; nach dem Befehl werden die Karten neu geladen |
+| **Leitungscheck** | Bestätigung, dann Start des Leitungschecks – nur bei geschlossenem Ventil *(siehe Hinweis)* |
+| **Snooze** | Dauer (1–240 min) und **Start**; bei aktivem Snooze: **Stop** |
+| **Entnahmelimit** | Menge (0–2000 l) und **Speichern** |
+| **Bewässerungsmodus** | Start und Stop (Stunde + Minute), Tage (Mo–So, vier je Zeile) und **Speichern** – alle Werte in einem API-Aufruf |
 
-> **Hinweis zur Druckmessung:** Der Leitungscheck (Pipe Check) wird vom Gerät **automatisch** durchgeführt – typischerweise nachts, wenn kein Wasserfluss erkannt wird. Der Start-Button sendet den Befehl `measure_now`, den das Gerät nur ausführt, wenn das **Ventil geschlossen** ist und kein Wasser fließt. Die Ergebnisse sind immer in den `pressureMeasurement.*`-States zu sehen, unabhängig davon, ob der Test manuell oder automatisch ausgelöst wurde. Die Grohe App bietet ebenfalls keine manuelle Auslösung.
+> **Hinweis zur Druckmessung:** Der Leitungscheck (Pipe Check) wird vom Gerät **automatisch** durchgeführt – typischerweise nachts, wenn kein Wasserfluss erkannt wird. Der Start sendet den Befehl `measure_now`, den das Gerät nur ausführt, wenn das **Ventil geschlossen** ist und kein Wasser fließt. Die Ergebnisse sind immer in den `pressureMeasurement.*`-States zu sehen, unabhängig davon, ob der Test manuell oder automatisch ausgelöst wurde. Die Grohe App bietet ebenfalls keine manuelle Auslösung.
 
-> **Hinweis zum Bewässerungsmodus:** Änderungen an einzelnen Bewässerungsfeldern (Zeiten, Tages-Schalter) werden lokal bestätigt, aber **nicht** sofort an die API gesendet. Erst durch den Button **„Bewässerung speichern"** werden alle Werte in einem einzigen API-Aufruf übertragen. So werden unnötige API-Aufrufe beim Umschalten einzelner Wochentage vermieden.
+> **Hinweis zum Bewässerungsmodus (Skripte):** Änderungen an einzelnen Bewässerungs-States (Zeiten, Tage) werden lokal bestätigt, aber **nicht** sofort an die API gesendet. Erst `controls.sprinkler.save` überträgt alle Werte in einem einzigen API-Aufruf. So werden unnötige API-Aufrufe beim Umschalten einzelner Wochentage vermieden. Der Dialog der Karte erledigt das in einem Schritt.
 
 > **Hinweis zu Entnahmelimit und Bewässerungseinstellungen:** Diese Werte werden bei jedem Poll aus den Dashboard-Daten übernommen (ohne zusätzlichen API-Aufruf). Liefert das Dashboard keine Konfiguration, wird sie jeden 10. Poll über `/details` gelesen. Änderungen aus der Grohe App erscheinen daher normalerweise beim nächsten Poll in ioBroker. Solange `controls.sprinkler.pending` = `true` ist (ungespeicherte Änderungen), werden die Bewässerungsfelder **nicht** von der API überschrieben.
 
-**Grohe Blue Home / Professional – Steuerungs-Tab:**
+**Grohe Blue Home / Professional:**
 
-| Gruppe | Steuerungen |
+| Icon | Dialog |
 |---|---|
-| **Zapfen** | Zapfart (Still / Medium / Sprudel), Menge (ml), Zapfen (Button) |
-| **Service** | CO₂ zurücksetzen (Button), Filter zurücksetzen (Button) |
+| **Zapfen** | Art (Still / Medium / Sprudel), Menge (50–2000 ml) und **Zapfen** |
+| **CO₂ zurücksetzen** | Bestätigung – nur nach dem Einsetzen einer neuen CO₂-Flasche |
+| **Filter zurücksetzen** | Bestätigung – nur nach dem Einsetzen eines neuen Filters |
 
 ---
 
 ## Web-Komponente
 
 Der Adapter bringt die Web-Komponente **Grohe Gerät** (`<iob-grohe-device-card>`, [ioBroker web-components](https://github.com/ioBroker/web-components)) mit.
-Hosts wie devices, vis-2 oder admin bieten sie in ihrer Palette an; sie sieht aus wie die Karte im Device Manager.
+Hosts wie devices, vis-2 oder admin bieten sie in ihrer Palette an; sie sieht aus wie die kleine Karte im Device Manager.
 
 | Bereich | Inhalt |
 |---|---|
 | Kopfzeile | Gerätebild, Name, Typ; Status-Symbole: Verbindung / WLAN-Qualität, Batterie (Sense), Ventil geschlossen (Sense Guard), Update verfügbar. Rot, wenn offline |
-| ⓘ-Button | Dialog mit Infos, die die Karte nicht zeigt: Geräte-ID, Typ, Online, WLAN-Qualität, Update, letzte Messung, letzte Meldung mit Kategorie und Zeitpunkt; Sense Guard: Ø Verbrauch pro Tag / Monat, letzte Entnahme, Druckmessung (Zeitpunkt, Druckabfall, Leckage), Snooze-Dauer; Blue: Wartung (Filter laut App, letzte Reinigung / CO₂- / Filterwechsel, Zähler) und Betrieb (Betriebs- und Pumpenzeit, Zapfzyklen, Wasserlaufzeiten, Standzeit, Stromausfälle). Die States werden beim Öffnen einmal gelesen; Zeilen ohne Wert entfallen. Funktioniert auch, wenn das Gerät offline ist |
-| Tab **Info** | die Werte der Device-Manager-Kachel (Sense: Temperatur, Luftfeuchte, Batterie; Sense Guard: Ventil, Wassertemperatur, Durchfluss, Druck, Tages- / Gesamtverbrauch, Druckabfall; Blue: CO₂ und Filter in % und Litern), letzte Messung und letzte Meldung |
-| Tab **Steuerung** (Sense Guard) | Ventil öffnen / schließen, Druckmessung starten (nur bei geschlossenem Ventil), Snooze starten (fragt die Dauer ab) / beenden, Entnahmelimit, Bewässerungsmodus (Zeiten und Tage in einem Dialog, in einem Aufruf gespeichert) |
-| Tab **Steuerung** (Blue) | Zapfart, Menge (± 50 ml), Zapfen; CO₂ / Filter nach Rückfrage zurücksetzen |
+| ⓘ-Button | Dialog mit Infos, die die Karte nicht zeigt, Punkte fett, Details (Kategorie und Zeitpunkt der Meldung) klein: Geräte-ID, Typ, Online, WLAN-Qualität, Update, letzte Messung, letzte Meldung mit Kategorie und Zeitpunkt; Sense Guard: Ø Verbrauch pro Tag / Monat, letzte Entnahme, Druckmessung (Zeitpunkt, Druckabfall, Leckage), Snooze-Dauer; Blue: Wartung (Filter laut App, letzte Reinigung / CO₂- / Filterwechsel, Zähler) und Betrieb (Betriebs- und Pumpenzeit, Zapfzyklen, Wasserlaufzeiten, Standzeit, Stromausfälle). Die States werden beim Öffnen einmal gelesen; Zeilen ohne Wert entfallen. Funktioniert auch, wenn das Gerät offline ist |
+| Werte | die Werte der Device-Manager-Kachel als kleine Zeilen (Sense: Temperatur, Luftfeuchte – die Batterie zeigt ihr Status-Symbol; Sense Guard: Ventil, Wassertemperatur, Durchfluss, Druck, Tages- / Gesamtverbrauch, Druckabfall; Blue: CO₂ und Filter in % und Litern) |
+| Symbole (Sense Guard) | je Funktion ein Symbol mit kleinem Dialog und farbigem Balken je Abschnitt, wie im Device Manager: Ventil (öffnen / schließen nach Rückfrage; bei geschlossenem Ventil ein oranges Sperrzeichen), Leitungscheck (nur bei geschlossenem Ventil), Snooze (**Start** mit Dauer / **Stop**), Entnahmelimit, Bewässerungsmodus (Start, Stop, Tage vier pro Zeile; in einem Aufruf gespeichert) |
+| Symbole (Blue) | Zapfen (Art und Menge 50–2000 ml), CO₂ / Filter nach Rückfrage zurücksetzen |
 
 | Einstellung | Bedeutung |
 |---|---|
@@ -143,7 +144,7 @@ Hosts wie devices, vis-2 oder admin bieten sie in ihrer Palette an; sie sieht au
 Befehle laufen über dieselben `controls.*`-States wie im Device Manager, der Adapter verarbeitet sie also wie gewohnt:
 erst die Werte (z. B. `controls.snooze.duration`, `controls.tapType`, `controls.tapAmount`), zuletzt der Auslöser. Die
 Karte stellt keine zusätzlichen Anfragen an die Grohe-Cloud und ändert die Polling-Strategie nicht. Ist ein Gerät
-offline, ist die Steuerung gesperrt; im Editor eines Hosts schreibt die Karte nichts.
+offline, sind die Symbole gesperrt; im Editor eines Hosts schreibt die Karte nichts.
 
 | Host | Hinweis |
 |---|---|
@@ -259,7 +260,7 @@ Wird jeden 10. Poll aktualisiert. Kann anfangs fehlen, wenn die API noch keine D
 
 ### Steuerungen
 
-Steuerungen sind im **Steuerungs-Tab** der Device-Manager-Detailansicht und als beschreibbare ioBroker-States verfügbar.
+Steuerungen sind als Funktions-Icons auf der Device-Manager-Karte und als beschreibbare ioBroker-States verfügbar.
 
 **Ventil:**
 
@@ -457,7 +458,8 @@ Der Fallback-Modus wird einmalig beim Start erkannt und für die gesamte Laufzei
 | Datei | Funktion |
 |---|---|
 | `main.js` | Adapter-Kern: Polling, State-Verwaltung, Befehlsverarbeitung, Device-Manager-Messages |
-| `lib/device-manager.js` | Device-Manager-Integration: Kacheln, Info-/Steuerungs-Tabs, Templates je Gerätetyp |
+| `lib/device-manager.js` | Device-Manager-Integration: Karten, Detailansicht, Templates je Gerätetyp |
+| `lib/dm-actions.js` | Funktionen der Device-Manager-Karten: ein Icon und Dialog je Funktion |
 | `lib/web-components.js` | Backend der Web-Komponente: Geräteliste für ihre Einstellungen (`getDevices`) |
 | `lib/help.js` | Antwort auf die Nachricht `help` für Agenten (MCP, pi-agent `adapter_help`) |
 | `src-webcomponents/` | Quelle der Web-Komponente (Browser-ESM); `npm run build` bündelt sie nach `admin/webcomponents/` |

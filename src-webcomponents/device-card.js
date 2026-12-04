@@ -1,7 +1,8 @@
 // Web component <iob-grohe-device-card>: one Grohe appliance (Sense, Sense Guard,
 // Blue Home / Professional) as a card in the look of the Device Manager card:
-// header with icon, name and status icons, the values of the tile and, for
-// appliances with controls, a second tab with the controls of the details view.
+// header with icon, name and status icons, the values of the tile as small rows
+// and, as in the Device Manager, one icon per function that opens its own small
+// dialog.
 // Bundled by scripts/build-webcomponents.mjs into admin/webcomponents/device-card.js;
 // its manifest is next to it.
 //
@@ -12,7 +13,10 @@ import { IobWebComponent, defineWebComponent, getThemeCssVariables } from '@iobr
 import { svg } from './icons.js';
 
 /** @typedef {import('./icons.js').IconName} IconName */
-/** @typedef {import('@iobroker/web-components').WebComponentSetting} Setting */
+/**
+ * @typedef {{type: 'number' | 'checkbox' | 'radio', name: string, label?: {en: string, de: string}, value: unknown, unit?: string, min?: number, max?: number, step?: number, options?: {value: number, text: {en: string, de: string}}[]}} DialogField
+ * @typedef {{bar?: {en: string, de: string}, text?: {en: string, de: string}, cols?: number, fields?: DialogField[]}} DialogPart
+ */
 
 const ADAPTER = 'grohe-smarthome';
 const TAG = 'iob-grohe-device-card';
@@ -22,10 +26,18 @@ const TAP_STEP = 50;
 const TAP_MIN = 50;
 const TAP_MAX = 2000;
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** Short names of the days for the sprinkler dialog, as in the Device Manager */
+const DAY_SHORT = [
+	{ en: 'Mon', de: 'Mo' },
+	{ en: 'Tue', de: 'Di' },
+	{ en: 'Wed', de: 'Mi' },
+	{ en: 'Thu', de: 'Do' },
+	{ en: 'Fri', de: 'Fr' },
+	{ en: 'Sat', de: 'Sa' },
+	{ en: 'Sun', de: 'So' },
+];
 
 const T = {
-	info: { en: 'Info', de: 'Info' },
-	controls: { en: 'Controls', de: 'Steuerung' },
 	online: { en: 'Online', de: 'Online' },
 	offline: { en: 'Offline', de: 'Offline' },
 	sense: { en: 'Grohe Sense', de: 'Grohe Sense' },
@@ -56,40 +68,16 @@ const T = {
 	open: { en: 'Open', de: 'Öffnen' },
 	close: { en: 'Close', de: 'Schließen' },
 	pressureMeasurement: { en: 'Pressure measurement', de: 'Druckmessung' },
-	start: { en: 'Start', de: 'Starten' },
-	stop: { en: 'Stop', de: 'Beenden' },
-	needsClosedValve: { en: 'The valve must be closed', de: 'Das Ventil muss geschlossen sein' },
+	start: { en: 'Start', de: 'Start' },
+	stop: { en: 'Stop', de: 'Stop' },
 	snooze: { en: 'Snooze', de: 'Snooze' },
-	active: { en: 'Active', de: 'Aktiv' },
-	inactive: { en: 'Inactive', de: 'Inaktiv' },
-	duration: { en: 'Duration (min)', de: 'Dauer (min)' },
 	limit: { en: 'Withdrawal amount limit', de: 'Entnahmelimit' },
-	limitLabel: { en: 'Withdrawal amount limit (l)', de: 'Entnahmelimit (l)' },
-	change: { en: 'Change', de: 'Ändern' },
 	sprinkler: { en: 'Sprinkler mode', de: 'Bewässerungsmodus' },
-	edit: { en: 'Edit', de: 'Bearbeiten' },
-	unsaved: { en: 'Unsaved changes', de: 'Ungespeicherte Änderungen' },
-	noDays: { en: 'no days', de: 'keine Tage' },
-	startHour: { en: 'Start time – h', de: 'Startzeit – Std' },
-	startMinute: { en: 'Start time – min', de: 'Startzeit – min' },
-	stopHour: { en: 'Stop time – h', de: 'Stoppzeit – Std' },
-	stopMinute: { en: 'Stop time – min', de: 'Stoppzeit – min' },
-	Monday: { en: 'Monday', de: 'Montag' },
-	Tuesday: { en: 'Tuesday', de: 'Dienstag' },
-	Wednesday: { en: 'Wednesday', de: 'Mittwoch' },
-	Thursday: { en: 'Thursday', de: 'Donnerstag' },
-	Friday: { en: 'Friday', de: 'Freitag' },
-	Saturday: { en: 'Saturday', de: 'Samstag' },
-	Sunday: { en: 'Sunday', de: 'Sonntag' },
 	dispense: { en: 'Dispense', de: 'Zapfen' },
-	tapType: { en: 'Tap type', de: 'Zapfart' },
 	amount: { en: 'Amount', de: 'Menge' },
 	still: { en: 'Still', de: 'Still' },
 	medium: { en: 'Medium', de: 'Medium' },
 	carbonated: { en: 'Carbonated', de: 'Sprudel' },
-	less: { en: 'Less', de: 'Weniger' },
-	more: { en: 'More', de: 'Mehr' },
-	service: { en: 'Service', de: 'Service' },
 	resetCo2: { en: 'Reset CO₂', de: 'CO₂ zurücksetzen' },
 	resetFilter: { en: 'Reset filter', de: 'Filter zurücksetzen' },
 	confirmResetCo2: {
@@ -137,6 +125,29 @@ const T = {
 	timeSinceRestart: { en: 'Time since restart', de: 'Zeit seit Neustart' },
 	powerCutCount: { en: 'Power cuts', de: 'Stromausfälle' },
 	noInfo: { en: 'No further information yet', de: 'Noch keine weiteren Informationen' },
+	pipeCheck: { en: 'Pipe check', de: 'Leitungscheck' },
+	valveClosedAction: { en: 'Valve (closed)', de: 'Ventil (geschlossen)' },
+	duration: { en: 'Duration', de: 'Dauer' },
+	waterLimit: { en: 'Water limit', de: 'Entnahmelimit' },
+	save: { en: 'Save', de: 'Speichern' },
+	cancel: { en: 'Cancel', de: 'Abbrechen' },
+	ok: { en: 'OK', de: 'OK' },
+	days: { en: 'Days', de: 'Tage' },
+	hour: { en: 'Hour', de: 'Stunde' },
+	minute: { en: 'Minute', de: 'Minute' },
+	dispenseWater: { en: 'Dispense water', de: 'Wasser zapfen' },
+	silenced: { en: 'Alarms are silenced.', de: 'Alarme sind stummgeschaltet.' },
+	silenceAlarms: { en: 'Silence alarms', de: 'Alarme stummschalten' },
+	confirmOpen: { en: 'The valve is closed. Open it?', de: 'Das Ventil ist geschlossen. Öffnen?' },
+	confirmClose: {
+		en: 'The valve is open. Close it? The water stops in the whole house.',
+		de: 'Das Ventil ist offen. Schließen? Das Wasser stoppt im ganzen Haus.',
+	},
+	closeValveFirst: {
+		en: 'Close the valve first: the pipe check only runs with the valve closed.',
+		de: 'Erst das Ventil schließen: Der Leitungscheck läuft nur bei geschlossenem Ventil.',
+	},
+	confirmPipeCheck: { en: 'Start the pipe check?', de: 'Leitungscheck starten?' },
 	noDevice: { en: 'No Grohe appliance found', de: 'Kein Grohe-Gerät gefunden' },
 	readOnly: { en: 'Appliance offline – controls disabled', de: 'Gerät offline – Steuerung gesperrt' },
 };
@@ -164,9 +175,10 @@ const SPRINKLER_TIMES = ['startHour', 'startMinute', 'stopHour', 'stopMinute'];
 /**
  * Sections of the info dialog: what the card itself does not show. The states are read once when the
  * dialog opens, so the card does not subscribe dozens of rarely needed states.
- * `kind`: how the value is shown; `types`: only for these appliance types
+ * `kind`: how the value is shown; `types`: only for these appliance types; `sub`: detail of the row above,
+ * shown small and dimmed like the sub-points of the Device Manager
  *
- * @type {{title: {en: string, de: string}, types?: string[], rows: {state: string, label: {en: string, de: string}, kind: 'num' | 'bool' | 'date' | 'minutes' | 'text', unit?: string, decimals?: number}[]}[]}
+ * @type {{title: {en: string, de: string}, types?: string[], rows: {state: string, label: {en: string, de: string}, kind: 'num' | 'bool' | 'date' | 'minutes' | 'text', unit?: string, decimals?: number, sub?: boolean}[]}[]}
  */
 const INFO_SECTIONS = [
 	{
@@ -182,8 +194,8 @@ const INFO_SECTIONS = [
 		title: T.notification,
 		rows: [
 			{ state: 'notifications.latestMessage', label: T.message, kind: 'text' },
-			{ state: 'notifications.latestCategoryName', label: T.category, kind: 'text' },
-			{ state: 'notifications.latestTimestamp', label: T.time, kind: 'date' },
+			{ state: 'notifications.latestCategoryName', label: T.category, kind: 'text', sub: true },
+			{ state: 'notifications.latestTimestamp', label: T.time, kind: 'date', sub: true },
 		],
 	},
 	{
@@ -251,13 +263,52 @@ const INFO_SECTIONS = [
 /** Styles of the info dialog: its element is moved into the dialog of the host, outside the card */
 const INFO_STYLE = `
 :host { display: block; color: var(--iob-text); font-family: var(--iob-font-family); font-size: var(--iob-font-size); }
-h3 { margin: 14px 0 4px; font-size: .8em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--iob-primary); }
+h3 { margin: 12px 0 4px; font-size: .75em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--iob-primary); }
 h3:first-child { margin-top: 0; }
-table { width: 100%; border-collapse: collapse; }
-td { padding: 5px 0; border-bottom: 1px solid var(--iob-divider); vertical-align: top; }
-td:first-child { color: var(--iob-text-secondary); padding-right: 16px; }
-td:last-child { text-align: right; word-break: break-word; }
+.row { padding: 2px 0; font-size: .9em; word-break: break-word; }
+.row b { font-weight: 600; }
+.row.sub { padding-left: 12px; font-size: .8em; opacity: .7; }
 .empty { color: var(--iob-text-secondary); }
+`;
+
+/** Styles of the dialogs of the functions: a coloured bar per part, fields in a grid, buttons at the bottom */
+const DIALOG_STYLE = `
+:host { display: block; color: var(--iob-text); font-family: var(--iob-font-family); font-size: var(--iob-font-size); }
+* { box-sizing: border-box; }
+.bar {
+	margin: 10px 0 6px; padding: 4px 10px; border-radius: var(--iob-border-radius);
+	background: var(--iob-primary); color: var(--iob-primary-contrast);
+	font-size: .8em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+}
+.bar:first-child { margin-top: 0; }
+.grid { display: grid; gap: 6px 10px; }
+.text { font-size: .9em; }
+label { display: flex; flex-direction: column; gap: 2px; font-size: .75em; color: var(--iob-text-secondary); min-width: 0; }
+label.check { flex-direction: row; align-items: center; gap: 4px; font-size: .85em; color: var(--iob-text); white-space: nowrap; }
+.field { display: flex; align-items: center; gap: 4px; }
+.field span { font-size: 1.1em; }
+input[type=number] {
+	width: 100%; min-width: 0; padding: 5px 6px; font: inherit; font-size: 1.3em;
+	color: var(--iob-text); background: transparent;
+	border: 1px solid var(--iob-divider); border-radius: var(--iob-border-radius);
+}
+input[type=checkbox] { margin: 0; accent-color: var(--iob-primary); }
+.seg { display: flex; }
+.seg label { flex: 1; font-size: .85em; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span {
+	display: block; padding: 5px 4px; text-align: center; cursor: pointer; color: var(--iob-primary);
+	border: 1px solid var(--iob-primary); margin-left: -1px;
+}
+.seg label:first-child span { border-radius: var(--iob-border-radius) 0 0 var(--iob-border-radius); margin-left: 0; }
+.seg label:last-child span { border-radius: 0 var(--iob-border-radius) var(--iob-border-radius) 0; }
+.seg input:checked + span { background: var(--iob-primary); color: var(--iob-primary-contrast); }
+.buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+button {
+	padding: 6px 14px; font-family: inherit; font-size: .85em; font-weight: 600; text-transform: uppercase;
+	border: 0; border-radius: var(--iob-border-radius); background: transparent; color: var(--iob-primary); cursor: pointer;
+}
+button.primary { background: var(--iob-primary); color: var(--iob-primary-contrast); }
 `;
 
 /** States per type, relative to the device */
@@ -290,39 +341,59 @@ const TYPE_STATES = {
 TYPE_STATES.BLUE_PROFESSIONAL = TYPE_STATES.BLUE_HOME;
 
 /**
- * Values on the Info tab: state, label, unit, decimals, icon; `bar` draws a fill level
+ * Values of the card, as on the Device Manager tile: state, label, unit, decimals. The battery of the
+ * Sense is not listed: its status icon shows it.
  *
- * @type {Record<string, {state: string, label: {en: string, de: string}, unit: string, decimals: number, icon: IconName, bar?: boolean, optional?: boolean}[]>}
+ * @type {Record<string, {state: string, label: {en: string, de: string}, unit: string, decimals: number, optional?: boolean}[]>}
  */
 const VALUES = {
 	SENSE: [
-		{ state: 'temperature', label: T.temperature, unit: '°C', decimals: 1, icon: 'thermometer' },
-		{ state: 'humidity', label: T.humidity, unit: '%', decimals: 0, icon: 'drop' },
-		{ state: 'battery', label: T.battery, unit: '%', decimals: 0, icon: 'battery', bar: true },
+		{ state: 'temperature', label: T.temperature, unit: '°C', decimals: 1 },
+		{ state: 'humidity', label: T.humidity, unit: '%', decimals: 0 },
 	],
 	SENSE_GUARD: [
-		{ state: 'temperature', label: T.waterTemperature, unit: '°C', decimals: 1, icon: 'thermometer' },
-		{ state: 'flowRate', label: T.flowRate, unit: 'l/min', decimals: 1, icon: 'flow' },
-		{ state: 'pressure', label: T.pressure, unit: 'bar', decimals: 1, icon: 'gauge' },
-		{ state: 'consumption.daily', label: T.daily, unit: 'l', decimals: 0, icon: 'chart' },
-		{ state: 'consumption.totalWaterConsumption', label: T.total, unit: 'l', decimals: 0, icon: 'drop' },
+		{ state: 'temperature', label: T.waterTemperature, unit: '°C', decimals: 1 },
+		{ state: 'flowRate', label: T.flowRate, unit: 'l/min', decimals: 1 },
+		{ state: 'pressure', label: T.pressure, unit: 'bar', decimals: 1 },
+		{ state: 'consumption.daily', label: T.daily, unit: 'l', decimals: 0 },
+		{ state: 'consumption.totalWaterConsumption', label: T.total, unit: 'l', decimals: 0 },
 		{
 			state: 'pressureMeasurement.dropOfPressure',
 			label: T.pressureDrop,
 			unit: 'bar',
 			decimals: 2,
-			icon: 'gauge',
 			optional: true,
 		},
 	],
 	BLUE_HOME: [
-		{ state: 'remainingCo2', label: T.co2, unit: '%', decimals: 0, icon: 'bubbles', bar: true },
-		{ state: 'remainingFilter', label: T.filter, unit: '%', decimals: 0, icon: 'filter', bar: true },
-		{ state: 'remainingCo2Liters', label: T.co2Liters, unit: 'l', decimals: 0, icon: 'bubbles' },
-		{ state: 'remainingFilterLiters', label: T.filterLiters, unit: 'l', decimals: 0, icon: 'filter' },
+		{ state: 'remainingCo2', label: T.co2, unit: '%', decimals: 0 },
+		{ state: 'remainingFilter', label: T.filter, unit: '%', decimals: 0 },
+		{ state: 'remainingCo2Liters', label: T.co2Liters, unit: 'l', decimals: 0 },
+		{ state: 'remainingFilterLiters', label: T.filterLiters, unit: 'l', decimals: 0 },
 	],
 };
 VALUES.BLUE_PROFESSIONAL = VALUES.BLUE_HOME;
+
+/**
+ * Functions of the card, one icon each, as on the Device Manager card
+ *
+ * @type {Record<string, {action: string, icon: IconName, label: {en: string, de: string}}[]>}
+ */
+const ACTIONS = {
+	SENSE_GUARD: [
+		{ action: 'valve', icon: 'drop', label: T.valve },
+		{ action: 'pipeCheck', icon: 'gauge', label: T.pipeCheck },
+		{ action: 'snooze', icon: 'snooze', label: T.snooze },
+		{ action: 'limit', icon: 'limit', label: T.waterLimit },
+		{ action: 'sprinkler', icon: 'schedule', label: T.sprinkler },
+	],
+	BLUE_HOME: [
+		{ action: 'dispense', icon: 'drop', label: T.dispense },
+		{ action: 'resetCo2', icon: 'bubbles', label: T.resetCo2 },
+		{ action: 'resetFilter', icon: 'filter', label: T.resetFilter },
+	],
+};
+ACTIONS.BLUE_PROFESSIONAL = ACTIONS.BLUE_HOME;
 
 const TAP_TYPES = [
 	{ value: 1, text: T.still },
@@ -370,98 +441,45 @@ const STYLE = `
 	border-radius: calc(var(--iob-border-radius) * 2);
 }
 .header {
-	display: flex; align-items: center; gap: 12px;
-	padding: 10px 12px;
+	display: flex; align-items: center; gap: 8px;
+	padding: 6px 8px 6px 10px;
 	background: var(--iob-primary); color: var(--iob-primary-contrast);
 }
 .header.offline { background: #f44336; color: #fff; }
-.header img { width: 44px; height: 44px; border-radius: 50%; object-fit: contain; background: #fff; padding: 3px; flex: none; }
+.header img { width: 32px; height: 32px; border-radius: 50%; object-fit: contain; background: #fff; padding: 2px; flex: none; }
 .title { flex: 1; min-width: 0; }
-.name { font-size: 1.15em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub { font-size: .85em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.status { display: flex; align-items: center; gap: 6px; flex: none; }
+.name { font-size: 1em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { font-size: .75em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { display: flex; align-items: center; gap: 4px; flex: none; }
+.status .ico { display: inline-flex; align-items: center; gap: 2px; font-size: .75em; padding: 1px 4px; border-radius: 10px; background: rgba(255,255,255,.92); color: #333; }
+.status svg { width: 14px; height: 14px; }
 .info-btn {
-	width: 28px; height: 28px; padding: 3px; flex: none; border: 0; border-radius: 50%;
+	width: 26px; height: 26px; padding: 3px; flex: none; border: 0; border-radius: 50%;
 	background: transparent; color: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
 }
 .info-btn:hover { background: rgba(255,255,255,.2); }
-.info-btn svg { width: 22px; height: 22px; }
-.status .ico { display: inline-flex; align-items: center; gap: 2px; font-size: .8em; padding: 2px 4px; border-radius: 10px; background: rgba(255,255,255,.92); color: #333; }
-.status svg { width: 16px; height: 16px; }
-.tabs { display: flex; border-bottom: 1px solid var(--iob-divider); }
-.tab {
-	flex: 1; padding: 8px 4px; background: transparent; border: 0; border-bottom: 2px solid transparent;
-	color: var(--iob-text-secondary); font-family: inherit; font-size: .85em; font-weight: 600;
-	text-transform: uppercase; letter-spacing: .04em; cursor: pointer;
+.info-btn svg { width: 20px; height: 20px; }
+.values {
+	flex: 1; min-height: 0; overflow: auto; padding: 6px 10px;
+	display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; align-content: start;
 }
-.tab.selected { color: var(--iob-primary); border-bottom-color: var(--iob-primary); }
-.body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
-.values { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.value { border: 1px solid var(--iob-divider); border-radius: var(--iob-border-radius); padding: 8px 10px; }
-.value .label { display: flex; align-items: center; gap: 4px; }
-.value .label svg { width: 16px; height: 16px; flex: none; }
-.value .label svg path { fill: var(--iob-primary); }
-.big { font-size: 1.6em; font-weight: 300; line-height: 1.2; white-space: nowrap; }
-.big small { font-size: .55em; color: var(--iob-text-secondary); margin-left: 3px; }
-.bar { height: 4px; border-radius: 2px; background: var(--iob-divider); overflow: hidden; margin-top: 4px; }
-.bar > div { height: 100%; background: #4caf50; }
-.bar.low > div { background: #ff9800; }
-.bar.empty > div { background: #f44336; }
-.label { font-size: .78em; color: var(--iob-text-secondary); text-transform: uppercase; letter-spacing: .04em; }
-.meta { font-size: .85em; color: var(--iob-text-secondary); display: flex; flex-direction: column; gap: 4px; }
-.meta .row { display: flex; align-items: flex-start; gap: 6px; }
-.meta svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
-.meta svg path { fill: var(--iob-text-secondary); }
-.section { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--iob-divider); }
-.section:last-child { border-bottom: 0; padding-bottom: 0; }
-.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.section-head .label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-.section-head .label svg { width: 18px; height: 18px; }
-.section-head .label svg path { fill: var(--iob-primary); }
-.chip { font-size: .8em; padding: 2px 8px; border-radius: 10px; background: var(--iob-divider); white-space: nowrap; }
-.chip.ok { background: #4caf50; color: #fff; }
-.chip.warn { background: #ff9800; color: #fff; }
-.chip.err { background: #f44336; color: #fff; }
-.row-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
-.row-buttons > * { flex: 1; }
-.btn {
-	display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-	padding: 6px 10px; min-height: 34px;
-	border: 1px solid var(--iob-primary); border-radius: var(--iob-border-radius);
-	background: transparent; color: var(--iob-primary);
-	font-family: inherit; font-size: .85em; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
-	cursor: pointer; white-space: nowrap;
+.value { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; font-size: 12px; opacity: .7; white-space: nowrap; }
+.value .label { overflow: hidden; text-overflow: ellipsis; }
+.actions { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 6px; border-top: 1px solid var(--iob-divider); }
+.action {
+	width: 34px; height: 34px; padding: 6px; border: 0; border-radius: 50%;
+	background: transparent; color: var(--iob-primary); cursor: pointer;
+	display: inline-flex; align-items: center; justify-content: center;
 }
-.btn svg { width: 18px; height: 18px; flex: none; }
-.btn.primary, .btn.selected { background: var(--iob-primary); color: var(--iob-primary-contrast); }
-.btn.busy { animation: pulse 1s ease-in-out infinite; }
+.action:hover { background: var(--iob-divider); }
+.action svg { width: 22px; height: 22px; }
+.action.busy { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .5; } }
-button:disabled { cursor: default; opacity: .45; }
-.detail { font-size: .85em; color: var(--iob-text-secondary); }
-.amount { display: flex; align-items: center; justify-content: center; gap: 12px; }
-.amount .big { min-width: 96px; text-align: center; font-weight: 400; }
-.round { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 1.3em; text-transform: none; }
-.hint { font-size: .85em; color: var(--iob-warning); }
+button:disabled { cursor: default; opacity: .4; }
 .empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--iob-text-secondary); padding: 12px; text-align: center; }
 .edit button { pointer-events: none; }
-/* devices: a 2×2 tile is about 300 px wide and high */
-@container (max-height: 380px) { .meta { display: none; } }
-@container (max-width: 320px) {
-	.header { padding: 6px 10px; gap: 8px; }
-	.header img { width: 34px; height: 34px; }
-	.name { font-size: 1em; }
-	.sub { font-size: .75em; }
-	.tab { padding: 5px 4px; font-size: .75em; }
-	.body { padding: 8px; gap: 8px; }
-	.values { grid-template-columns: 1fr 1fr; gap: 6px; }
-	.value { padding: 4px 8px; }
-	.value .label { font-size: .68em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-	.value .label svg { display: none; }
-	.big { font-size: 1.25em; }
+@container (max-width: 240px) {
 	.status .ico span { display: none; }
-	.section { gap: 4px; padding-bottom: 8px; }
-	.btn { min-height: 30px; padding: 4px 6px; font-size: .75em; }
-	.btn svg { width: 16px; height: 16px; }
 }
 `;
 
@@ -493,14 +511,6 @@ function num(value) {
 }
 
 /**
- * @param {unknown} value number
- * @returns {string} two digits
- */
-function pad(value) {
-	return String(num(value) ?? 0).padStart(2, '0');
-}
-
-/**
  * @param {number} value amount in ml
  * @returns {number} amount the adapter accepts: 50–2000 ml in steps of 50
  */
@@ -523,18 +533,6 @@ class GroheDeviceCard extends IobWebComponent {
 
 	/** @type {string} instance the automatic search ran for */
 	#searched = '';
-
-	/** @type {'info' | 'controls'} */
-	#tab = 'info';
-
-	/** @type {string} appliance the local selections below belong to */
-	#selectionBase = '';
-
-	/** @type {number | null} Blue: tap type picked in the card, not sent yet */
-	#tapType = null;
-
-	/** @type {number | null} Blue: amount picked in the card, not sent yet */
-	#tapAmount = null;
 
 	/** @type {string} action being sent */
 	#busy = '';
@@ -670,7 +668,7 @@ class GroheDeviceCard extends IobWebComponent {
 		return !this.editMode && !!this.socket && !!this.#base && this.#val('status.online') !== false;
 	}
 
-	/** Draws the card: header, tabs and the shown tab */
+	/** Draws the card: header, the values of the tile and the icons of the functions */
 	render() {
 		const card = /** @type {HTMLElement} */ (this.shadowRoot?.querySelector('.card'));
 		this.#findDevice();
@@ -681,15 +679,8 @@ class GroheDeviceCard extends IobWebComponent {
 			card.innerHTML = `<div class="empty">${esc(this.text(T.noDevice))}</div>`;
 			return;
 		}
-		if (base !== this.#selectionBase) {
-			this.#selectionBase = base;
-			this.#tapType = null;
-			this.#tapAmount = null;
-		}
 		const type = this.#type;
 		const typeInfo = TYPES[/** @type {keyof TYPES} */ (type)];
-		const hasControls = type === 'SENSE_GUARD' || type === 'BLUE_HOME' || type === 'BLUE_PROFESSIONAL';
-		const tab = hasControls ? this.#tab : 'info';
 		const online = this.#val('status.online') !== false;
 		const name = base ? this.text(this.objects[base]?.common?.name) || base : 'Sense Guard';
 		const icon = new URL(`../${typeInfo?.icon || 'grohe-smarthome.png'}`, import.meta.url).href;
@@ -705,15 +696,8 @@ class GroheDeviceCard extends IobWebComponent {
 				<div class="status">${this.#statusIcons(type, online)}</div>
 				<button class="info-btn" data-info="1" title="${esc(this.text(T.moreInfo))}">${svg('info')}</button>
 			</div>
-			${
-				hasControls
-					? `<div class="tabs">
-						<button class="tab${tab === 'info' ? ' selected' : ''}" data-tab="info">${esc(this.text(T.info))}</button>
-						<button class="tab${tab === 'controls' ? ' selected' : ''}" data-tab="controls">${esc(this.text(T.controls))}</button>
-					</div>`
-					: ''
-			}
-			<div class="body">${tab === 'controls' ? this.#controls(type) : this.#info(type)}</div>`;
+			<div class="values">${this.#values(type)}</div>
+			${this.#actions(type)}`;
 	}
 
 	/**
@@ -752,202 +736,56 @@ class GroheDeviceCard extends IobWebComponent {
 	}
 
 	/**
-	 * Info tab: the values of the Device Manager tile and the latest measurement / notification
+	 * The values of the Device Manager tile: small, dimmed rows
 	 *
 	 * @param {string} type appliance type
 	 * @returns {string} HTML
 	 */
-	#info(type) {
-		const values = (VALUES[type] || []).filter(v => !v.optional || num(this.#val(v.state)) !== null);
-		const tiles = values.map(v => {
-			const n = num(this.#val(v.state));
-			const bar =
-				v.bar && n !== null
-					? `<div class="bar${n <= 10 ? ' empty' : n <= 25 ? ' low' : ''}"><div style="width:${Math.min(100, Math.max(0, n))}%"></div></div>`
-					: '';
-			return `<div class="value">
-				<div class="label">${svg(v.icon)}${esc(this.text(v.label))}</div>
-				<div class="big">${this.#num(n, v.decimals)}<small>${esc(v.unit)}</small></div>${bar}
-			</div>`;
-		});
+	#values(type) {
+		const rows = (VALUES[type] || [])
+			.filter(v => !v.optional || num(this.#val(v.state)) !== null)
+			.map(v => {
+				const n = num(this.#val(v.state));
+				return [v.label, n === null ? '–' : `${this.#num(n, v.decimals)} ${v.unit}`];
+			});
 		if (type === 'SENSE_GUARD') {
 			const open = this.#val('valveOpen');
-			tiles.unshift(`<div class="value">
-				<div class="label">${svg(open === false ? 'block' : 'drop')}${esc(this.text(T.valve))}</div>
-				<div class="big">${esc(open === undefined || open === null ? '–' : this.text(open ? T.valveOpen : T.valveClosed))}</div>
-			</div>`);
+			rows.unshift([
+				T.valve,
+				open === undefined || open === null ? '–' : this.text(open ? T.valveOpen : T.valveClosed),
+			]);
 		}
-		const meta = [];
-		if (this.#val('lastMeasurement')) {
-			meta.push(
-				`<div class="row">${svg('schedule')}<span>${esc(this.text(T.lastMeasurement))}: ${esc(this.#date(this.#val('lastMeasurement')))}</span></div>`,
-			);
-		}
-		const message = this.#val('notifications.latestMessage');
-		if (message) {
-			meta.push(
-				`<div class="row">${svg('bell')}<span>${esc(message)} (${esc(this.#date(this.#val('notifications.latestTimestamp')))})</span></div>`,
-			);
-		}
-		return `<div class="values">${tiles.join('')}</div>${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}`;
+		return rows
+			.map(
+				([label, value]) =>
+					`<div class="value"><span class="label">${esc(this.text(/** @type {{en: string, de: string}} */ (label)))}</span><span>${esc(value)}</span></div>`,
+			)
+			.join('');
 	}
 
 	/**
-	 * Controls tab of the Sense Guard and the Blue
+	 * One icon per function, as on the Device Manager card
 	 *
 	 * @param {string} type appliance type
-	 * @returns {string} HTML
+	 * @returns {string} HTML, empty for appliances without functions
 	 */
-	#controls(type) {
+	#actions(type) {
+		const actions = ACTIONS[type];
+		if (!actions) {
+			return '';
+		}
 		const writable = this.#writable();
-		const hint =
-			!writable && this.#base && !this.editMode && this.socket
-				? `<div class="hint">${esc(this.text(T.readOnly))}</div>`
-				: '';
-		return hint + (type === 'SENSE_GUARD' ? this.#guardControls(writable) : this.#blueControls(writable));
-	}
-
-	/**
-	 * @param {string} action data-action of the button
-	 * @param {IconName} icon icon name
-	 * @param {{en: string, de: string}} text label
-	 * @param {{disabled?: boolean, cls?: string, title?: string, attrs?: string}} [options] state of the button
-	 * @returns {string} HTML of a button
-	 */
-	#button(action, icon, text, options = {}) {
-		const cls = `btn${options.cls ? ` ${options.cls}` : ''}${this.#busy === action ? ' busy' : ''}`;
-		const title = options.title || this.text(text);
-		return `<button class="${cls}" data-action="${action}" title="${esc(title)}" ${options.attrs || ''} ${options.disabled ? 'disabled' : ''}>${icon ? svg(icon) : ''}<span>${esc(this.text(text))}</span></button>`;
-	}
-
-	/**
-	 * @param {IconName} icon icon name
-	 * @param {{en: string, de: string}} title section title
-	 * @param {string} chip HTML right of the title
-	 * @param {string} content HTML below
-	 * @returns {string} HTML of a section
-	 */
-	#section(icon, title, chip, content) {
-		return `<div class="section">
-			<div class="section-head"><div class="label">${svg(icon)}${esc(this.text(title))}</div>${chip}</div>
-			${content}
-		</div>`;
-	}
-
-	/**
-	 * @param {boolean} writable controls enabled
-	 * @returns {string} HTML of the Sense Guard controls
-	 */
-	#guardControls(writable) {
-		const open = this.#val('valveOpen');
-		const valveChip =
-			open === undefined || open === null
-				? ''
-				: `<span class="chip ${open ? 'ok' : 'warn'}">${esc(this.text(open ? T.valveOpen : T.valveClosed))}</span>`;
-		const snoozeActive = this.#val('controls.snooze.active') === true;
-		const limit = num(this.#val('controls.withdrawalAmountLimit'));
-		const days = DAYS.filter(d => this.#val(`controls.sprinkler.active${d}`) === true);
-		const dayNames = days.map(d =>
-			new Date(Date.UTC(2024, 0, 1 + DAYS.indexOf(d))).toLocaleDateString(this.systemLang, {
-				weekday: 'short',
-				timeZone: 'UTC',
-			}),
-		);
-		const sprinkler = `${pad(this.#val('controls.sprinkler.startHour'))}:${pad(this.#val('controls.sprinkler.startMinute'))} – ${pad(this.#val('controls.sprinkler.stopHour'))}:${pad(this.#val('controls.sprinkler.stopMinute'))} · ${dayNames.length ? dayNames.join(', ') : this.text(T.noDays)}`;
-		const pending = this.#val('controls.sprinkler.pending') === true;
-
-		return [
-			this.#section(
-				open === false ? 'block' : 'drop',
-				T.valve,
-				valveChip,
-				`<div class="row-buttons">
-					${this.#button('valveOpen', 'drop', T.open, { disabled: !writable, cls: open === true ? 'selected' : '' })}
-					${this.#button('valveClose', 'block', T.close, { disabled: !writable, cls: open === false ? 'selected' : '' })}
-				</div>`,
-			),
-			this.#section(
-				'gauge',
-				T.pressureMeasurement,
-				'',
-				`<div class="row-buttons">${this.#button('pressure', 'play', T.start, {
-					disabled: !writable || open === true,
-					title: this.text(T.needsClosedValve),
-				})}</div>`,
-			),
-			this.#section(
-				'snooze',
-				T.snooze,
-				`<span class="chip${snoozeActive ? ' warn' : ''}">${esc(this.text(snoozeActive ? T.active : T.inactive))}</span>`,
-				`<div class="row-buttons">
-					${this.#button('snoozeStart', 'play', T.start, { disabled: !writable })}
-					${this.#button('snoozeStop', 'stop', T.stop, { disabled: !writable || !snoozeActive })}
-				</div>`,
-			),
-			this.#section(
-				'limit',
-				T.limit,
-				`<span class="chip">${limit === null ? '–' : `${this.#num(limit, 0)} l`}</span>`,
-				`<div class="row-buttons">${this.#button('limit', 'edit', T.change, { disabled: !writable })}</div>`,
-			),
-			this.#section(
-				'schedule',
-				T.sprinkler,
-				pending ? `<span class="chip warn">${esc(this.text(T.unsaved))}</span>` : '',
-				`<div class="detail">${esc(sprinkler)}</div>
-				<div class="row-buttons">${this.#button('sprinkler', 'edit', T.edit, { disabled: !writable })}</div>`,
-			),
-		].join('');
-	}
-
-	/** @returns {number} tap type picked in the card, else the one of the adapter */
-	#currentTapType() {
-		return this.#tapType ?? (num(this.#val('controls.tapType')) || 1);
-	}
-
-	/** @returns {number} amount picked in the card, else the one of the adapter */
-	#currentTapAmount() {
-		return this.#tapAmount ?? clampAmount(num(this.#val('controls.tapAmount')) ?? 250);
-	}
-
-	/**
-	 * @param {boolean} writable controls enabled
-	 * @returns {string} HTML of the Blue controls
-	 */
-	#blueControls(writable) {
-		const tapType = this.#currentTapType();
-		const amount = this.#currentTapAmount();
-		const dis = writable ? '' : 'disabled';
-		return [
-			this.#section(
-				'drop',
-				T.dispense,
-				'',
-				`<div class="label">${esc(this.text(T.tapType))}</div>
-				<div class="row-buttons">
-					${TAP_TYPES.map(
-						t =>
-							`<button class="btn${t.value === tapType ? ' selected' : ''}" data-tap-type="${t.value}" ${dis}>${esc(this.text(t.text))}</button>`,
-					).join('')}
-				</div>
-				<div class="label">${esc(this.text(T.amount))}</div>
-				<div class="amount">
-					<button class="btn round" data-amount="-1" title="${esc(this.text(T.less))}" ${dis}>−</button>
-					<div class="big">${this.#num(amount, 0)}<small>ml</small></div>
-					<button class="btn round" data-amount="1" title="${esc(this.text(T.more))}" ${dis}>+</button>
-				</div>
-				<div class="row-buttons">${this.#button('dispense', 'drop', T.dispense, { disabled: !writable, cls: 'primary' })}</div>`,
-			),
-			this.#section(
-				'reset',
-				T.service,
-				'',
-				`<div class="row-buttons">
-					${this.#button('resetCo2', 'bubbles', T.resetCo2, { disabled: !writable })}
-					${this.#button('resetFilter', 'filter', T.resetFilter, { disabled: !writable })}
-				</div>`,
-			),
-		].join('');
+		const offline = !writable && this.#base && !this.editMode && this.socket;
+		// the valve icon shows a closed valve, as on the Device Manager card
+		const valveClosed = this.#val('valveOpen') === false;
+		return `<div class="actions">${actions
+			.map(a => {
+				const closed = a.action === 'valve' && valveClosed;
+				const label = this.text(closed ? T.valveClosedAction : a.label);
+				const title = offline ? `${label} – ${this.text(T.readOnly)}` : label;
+				return `<button class="action${this.#busy === a.action ? ' busy' : ''}${closed ? ' closed' : ''}" data-action="${a.action}" title="${esc(title)}" ${writable || this.editMode ? '' : 'disabled'}>${closed ? svg('block', 'warning') : svg(a.icon)}</button>`;
+			})
+			.join('')}</div>`;
 	}
 
 	/** @param {Event} e click somewhere in the card */
@@ -964,21 +802,10 @@ class GroheDeviceCard extends IobWebComponent {
 			this.#showInfo().catch(err => console.warn(`<${TAG}>: ${err}`));
 			return;
 		}
-		if (target.dataset.tab) {
-			this.#tab = target.dataset.tab === 'controls' ? 'controls' : 'info';
-			this.render();
-			return;
-		}
 		if (!this.#writable()) {
 			return;
 		}
-		if (target.dataset.tapType) {
-			this.#tapType = Number(target.dataset.tapType);
-			this.render();
-		} else if (target.dataset.amount) {
-			this.#tapAmount = clampAmount(this.#currentTapAmount() + Number(target.dataset.amount) * TAP_STEP);
-			this.render();
-		} else if (target.dataset.action) {
+		if (target.dataset.action) {
 			this.#onAction(target.dataset.action).catch(err => console.warn(`<${TAG}>: ${err}`));
 		}
 	}
@@ -1042,22 +869,28 @@ class GroheDeviceCard extends IobWebComponent {
 		const applianceId = base.slice(base.indexOf('.', base.indexOf('.') + 1) + 1);
 		const html = sections
 			.map((section, i) => {
+				/** @type {{label: {en: string, de: string}, value: string, sub?: boolean}[]} */
 				const rows = section.rows
-					.map(r => [r.label, this.#infoValue(values[`${base}.${r.state}`], r)])
-					.filter(([, v]) => v !== '');
+					.map(r => ({ label: r.label, value: this.#infoValue(values[`${base}.${r.state}`], r), sub: r.sub }))
+					.filter(r => r.value !== '');
 				if (i === 0) {
 					rows.unshift(
-						[T.applianceId, applianceId],
-						[T.type, this.text(TYPES[/** @type {keyof TYPES} */ (type)]?.label || T.device)],
+						{ label: T.applianceId, value: applianceId },
+						{
+							label: T.type,
+							value: this.text(TYPES[/** @type {keyof TYPES} */ (type)]?.label || T.device),
+						},
 					);
 				}
+				// as in the Device Manager: points bold, their details small and dimmed
 				return rows.length
-					? `<h3>${esc(this.text(section.title))}</h3><table>${rows
-							.map(
-								([label, value]) =>
-									`<tr><td>${esc(this.text(/** @type {{en: string, de: string}} */ (label)))}</td><td>${esc(value)}</td></tr>`,
+					? `<h3>${esc(this.text(section.title))}</h3>${rows
+							.map(r =>
+								r.sub
+									? `<div class="row sub">${esc(this.text(r.label))}: ${esc(r.value)}</div>`
+									: `<div class="row"><b>${esc(this.text(r.label))}:</b> ${esc(r.value)}</div>`,
 							)
-							.join('')}</table>`
+							.join('')}`
 					: '';
 			})
 			.join('');
@@ -1074,114 +907,297 @@ class GroheDeviceCard extends IobWebComponent {
 	}
 
 	/**
-	 * A button of the controls: commands at once, values after a dialog
+	 * Dialog of a function in the look of the Device Manager dialogs: a coloured bar per part, small fields,
+	 * the button of the function at the bottom. Rendered by the card itself, so it looks the same in every host.
 	 *
-	 * @param {string} action data-action of the button
+	 * @param {{en: string, de: string}} title title of the dialog
+	 * @param {DialogPart[]} parts parts of the dialog, each below its bar
+	 * @param {{en: string, de: string} | null} ok text of the button of the function; null: only a button to close
+	 * @returns {Promise<Record<string, number | boolean> | null>} the values of the fields, null if cancelled
+	 */
+	async #dialog(title, parts, ok) {
+		const element = document.createElement('div');
+		for (const [name, value] of Object.entries(getThemeCssVariables(this.theme))) {
+			element.style.setProperty(name, value);
+		}
+		const html = parts
+			.map(part => {
+				const fields = (part.fields || []).map(f => this.#field(f)).join('');
+				return `${part.bar ? `<div class="bar">${esc(this.text(part.bar))}</div>` : ''}${
+					part.text ? `<div class="text">${esc(this.text(part.text))}</div>` : ''
+				}${fields ? `<div class="grid" style="grid-template-columns: repeat(${part.cols || 1}, minmax(0, 1fr))">${fields}</div>` : ''}`;
+			})
+			.join('');
+		const root = element.attachShadow({ mode: 'open' });
+		root.innerHTML = `<style>${DIALOG_STYLE}</style><form>${html}<div class="buttons">${
+			ok
+				? `<button type="button" data-close="1">${esc(this.text(T.cancel))}</button><button type="submit" class="primary">${esc(this.text(ok))}</button>`
+				: `<button type="button" class="primary" data-close="1">${esc(this.text(T.ok))}</button>`
+		}</div></form>`;
+		const form = /** @type {HTMLFormElement} */ (root.querySelector('form'));
+		/** @param {unknown} detail result of the dialog */
+		const close = detail =>
+			element.dispatchEvent(new CustomEvent('iob-dialog-close', { detail, bubbles: true, composed: true }));
+		form.addEventListener('submit', e => {
+			e.preventDefault();
+			close(ok ? this.#formValues(form) : null);
+		});
+		root.querySelector('[data-close]')?.addEventListener('click', () => close(null));
+		const result = await this.openDialog({ title, element, width: 360 });
+		return result && typeof result === 'object' ? /** @type {Record<string, number | boolean>} */ (result) : null;
+	}
+
+	/**
+	 * @param {DialogField} f field of a dialog
+	 * @returns {string} HTML
+	 */
+	#field(f) {
+		const name = esc(f.name);
+		if (f.type === 'checkbox') {
+			return `<label class="check"><input type="checkbox" name="${name}" ${f.value === true ? 'checked' : ''}>${esc(this.text(f.label))}</label>`;
+		}
+		if (f.type === 'radio') {
+			return `<div class="seg">${(f.options || [])
+				.map(
+					o =>
+						`<label><input type="radio" name="${name}" value="${o.value}" ${o.value === f.value ? 'checked' : ''}><span>${esc(this.text(o.text))}</span></label>`,
+				)
+				.join('')}</div>`;
+		}
+		return `<label>${esc(this.text(f.label))}<span class="field"><input type="number" name="${name}" value="${esc(f.value)}" min="${f.min ?? ''}" max="${f.max ?? ''}" step="${f.step ?? 1}">${f.unit ? `<span>${esc(f.unit)}</span>` : ''}</span></label>`;
+	}
+
+	/**
+	 * @param {HTMLFormElement} form form of a dialog
+	 * @returns {Record<string, number | boolean>} its values: numbers, checkboxes as true / false
+	 */
+	#formValues(form) {
+		/** @type {Record<string, number | boolean>} */
+		const values = {};
+		for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll('input'))) {
+			if (input.type === 'checkbox') {
+				values[input.name] = input.checked;
+			} else if (input.type === 'radio') {
+				if (input.checked) {
+					values[input.name] = Number(input.value);
+				}
+			} else if (input.value !== '' && num(input.value) !== null) {
+				values[input.name] = Number(input.value);
+			}
+		}
+		return values;
+	}
+
+	/**
+	 * @param {{en: string, de: string}} title title of the dialog
+	 * @param {{en: string, de: string}} text question
+	 * @param {{en: string, de: string}} ok text of the button
+	 * @returns {Promise<boolean>} confirmed
+	 */
+	async #confirm(title, text, ok) {
+		return !!(await this.#dialog(title, [{ text }], ok));
+	}
+
+	/**
+	 * An icon of the functions: its dialog, then the states
+	 *
+	 * @param {string} action data-action of the icon
 	 */
 	async #onAction(action) {
 		switch (action) {
-			case 'valveOpen':
-				return this.#send(action, { 'controls.valveOpen': true });
-			case 'valveClose':
-				return this.#send(action, { 'controls.valveClose': true });
-			case 'pressure':
-				return this.#send(action, { 'controls.startPressureMeasurement': true });
-			case 'snoozeStop':
-				return this.#send(action, { 'controls.snooze.stop': true });
-			case 'snoozeStart': {
-				const result = await this.openDialog({
-					title: T.snooze,
-					form: {
-						type: 'panel',
-						items: { duration: { type: 'number', label: T.duration, min: 1, max: 240, step: 1 } },
-					},
-					data: { duration: num(this.#val('controls.snooze.duration')) ?? 5 },
-				});
-				const duration = num(result?.duration);
+			case 'valve': {
+				const closed = this.#val('valveOpen') === false;
+				if (await this.#confirm(T.valve, closed ? T.confirmOpen : T.confirmClose, closed ? T.open : T.close)) {
+					return this.#send(action, { [closed ? 'controls.valveOpen' : 'controls.valveClose']: true });
+				}
+				return;
+			}
+			case 'pipeCheck':
+				if (this.#val('valveOpen') !== false) {
+					await this.#dialog(T.pipeCheck, [{ text: T.closeValveFirst }], null);
+					return;
+				}
+				if (await this.#confirm(T.pipeCheck, T.confirmPipeCheck, T.start)) {
+					return this.#send(action, { 'controls.startPressureMeasurement': true });
+				}
+				return;
+			case 'snooze': {
+				if (this.#val('controls.snooze.active') === true) {
+					if (await this.#confirm(T.snooze, T.silenced, T.stop)) {
+						return this.#send(action, { 'controls.snooze.stop': true });
+					}
+					return;
+				}
+				const result = await this.#dialog(
+					T.snooze,
+					[
+						{
+							bar: T.silenceAlarms,
+							fields: [
+								{
+									type: 'number',
+									name: 'duration',
+									label: T.duration,
+									unit: 'min',
+									min: 1,
+									max: 240,
+									value: num(this.#val('controls.snooze.duration')) ?? 5,
+								},
+							],
+						},
+					],
+					T.start,
+				);
 				if (!result) {
 					return;
 				}
+				const duration = num(result.duration);
 				// the duration is stored first: the adapter reads it when start arrives
 				return this.#send(action, {
-					...(duration !== null ? { 'controls.snooze.duration': duration } : {}),
+					...(duration !== null ? { 'controls.snooze.duration': Math.min(240, Math.max(1, duration)) } : {}),
 					'controls.snooze.start': true,
 				});
 			}
 			case 'limit': {
-				const result = await this.openDialog({
-					title: T.limit,
-					form: {
-						type: 'panel',
-						items: { limit: { type: 'number', label: T.limitLabel, min: 0, max: 2000, step: 1 } },
-					},
-					data: { limit: num(this.#val('controls.withdrawalAmountLimit')) ?? 300 },
-				});
+				const result = await this.#dialog(
+					T.waterLimit,
+					[
+						{
+							bar: T.limit,
+							fields: [
+								{
+									type: 'number',
+									name: 'limit',
+									label: T.amount,
+									unit: 'l',
+									min: 0,
+									max: 2000,
+									value: num(this.#val('controls.withdrawalAmountLimit')) ?? 300,
+								},
+							],
+						},
+					],
+					T.save,
+				);
 				const limit = num(result?.limit);
 				if (limit === null) {
 					return;
 				}
-				return this.#send(action, { 'controls.withdrawalAmountLimit': limit });
+				return this.#send(action, { 'controls.withdrawalAmountLimit': Math.min(2000, Math.max(0, limit)) });
 			}
 			case 'sprinkler':
 				return this.#editSprinkler();
-			case 'dispense':
+			case 'dispense': {
+				const result = await this.#dialog(
+					T.dispense,
+					[
+						{
+							bar: T.dispenseWater,
+							fields: [
+								{
+									type: 'radio',
+									name: 'tapType',
+									options: TAP_TYPES,
+									value: num(this.#val('controls.tapType')) || 1,
+								},
+								{
+									type: 'number',
+									name: 'tapAmount',
+									label: T.amount,
+									unit: 'ml',
+									min: TAP_MIN,
+									max: TAP_MAX,
+									step: TAP_STEP,
+									value: clampAmount(num(this.#val('controls.tapAmount')) ?? 250),
+								},
+							],
+						},
+					],
+					T.dispense,
+				);
+				if (!result) {
+					return;
+				}
 				// type and amount first: the adapter reads both when the trigger arrives
 				return this.#send(action, {
-					'controls.tapType': this.#currentTapType(),
-					'controls.tapAmount': this.#currentTapAmount(),
+					'controls.tapType': num(result.tapType) || 1,
+					'controls.tapAmount': clampAmount(num(result.tapAmount) ?? 250),
 					'controls.dispenseTrigger': true,
 				});
+			}
 			case 'resetCo2':
 			case 'resetFilter': {
 				const co2 = action === 'resetCo2';
-				const confirmed = await this.openDialog({
-					title: co2 ? T.resetCo2 : T.resetFilter,
-					form: {
-						type: 'panel',
-						items: {
-							text: { type: 'staticText', text: co2 ? T.confirmResetCo2 : T.confirmResetFilter },
-						},
-					},
-				});
-				if (!confirmed) {
-					return;
+				const title = co2 ? T.resetCo2 : T.resetFilter;
+				if (await this.#confirm(title, co2 ? T.confirmResetCo2 : T.confirmResetFilter, title)) {
+					return this.#send(action, { [`controls.${action}`]: true });
 				}
-				return this.#send(action, { [`controls.${action}`]: true });
 			}
 		}
 	}
 
-	/** Sprinkler mode: times and days in one dialog, then save in one call */
+	/** Sprinkler mode: start, stop and days in one dialog, then save in one call */
 	async #editSprinkler() {
-		/** @type {Record<string, Setting>} */
-		const items = {};
-		/** @type {Record<string, string | number | boolean>} */
-		const data = {};
-		const limits = { startHour: 23, startMinute: 59, stopHour: 23, stopMinute: 59 };
-		for (const key of SPRINKLER_TIMES) {
-			items[key] = {
-				type: 'number',
-				label: T[/** @type {keyof T} */ (key)],
-				min: 0,
-				max: limits[/** @type {keyof limits} */ (key)],
-				step: 1,
-			};
-			data[key] = num(this.#val(`controls.sprinkler.${key}`)) ?? 0;
-		}
-		for (const day of DAYS) {
-			items[`active${day}`] = { type: 'checkbox', label: T[/** @type {keyof T} */ (day)] };
-			data[`active${day}`] = this.#val(`controls.sprinkler.active${day}`) === true;
-		}
-		const result = await this.openDialog({ title: T.sprinkler, form: { type: 'panel', items }, data });
+		/**
+		 * @param {string} key state below controls.sprinkler
+		 * @param {{en: string, de: string}} label field label
+		 * @param {number} max highest value
+		 * @param {string} unit unit
+		 * @returns {DialogField} field
+		 */
+		const time = (key, label, max, unit) => ({
+			type: 'number',
+			name: key,
+			label,
+			unit,
+			min: 0,
+			max,
+			value: num(this.#val(`controls.sprinkler.${key}`)) ?? 0,
+		});
+		const result = await this.#dialog(
+			T.sprinkler,
+			[
+				{
+					bar: T.start,
+					cols: 2,
+					fields: [time('startHour', T.hour, 23, 'h'), time('startMinute', T.minute, 59, 'min')],
+				},
+				{
+					bar: T.stop,
+					cols: 2,
+					fields: [time('stopHour', T.hour, 23, 'h'), time('stopMinute', T.minute, 59, 'min')],
+				},
+				{
+					bar: T.days,
+					// four per row, so the days fit on a phone
+					cols: 4,
+					fields: DAYS.map(day => ({
+						type: 'checkbox',
+						name: `active${day}`,
+						label: DAY_SHORT[DAYS.indexOf(day)],
+						value: this.#val(`controls.sprinkler.active${day}`) === true,
+					})),
+				},
+			],
+			T.save,
+		);
 		if (!result) {
 			return;
 		}
+		const limits = { startHour: 23, startMinute: 59, stopHour: 23, stopMinute: 59 };
 		/** @type {Record<string, ioBroker.StateValue>} */
 		const values = {};
-		for (const [key, val] of Object.entries(result)) {
-			if (val !== undefined && val !== '' && key in items) {
-				values[`controls.sprinkler.${key}`] = /** @type {ioBroker.StateValue} */ (val);
+		for (const key of SPRINKLER_TIMES) {
+			const n = num(result[key]);
+			if (n !== null) {
+				values[`controls.sprinkler.${key}`] = Math.min(
+					limits[/** @type {keyof limits} */ (key)],
+					Math.max(0, Math.round(n)),
+				);
 			}
+		}
+		for (const day of DAYS) {
+			values[`controls.sprinkler.active${day}`] = result[`active${day}`] === true;
 		}
 		values['controls.sprinkler.save'] = true;
 		await this.#send('sprinkler', values);
@@ -1207,11 +1223,6 @@ class GroheDeviceCard extends IobWebComponent {
 		this.render();
 		for (const [state, val] of Object.entries(values)) {
 			await this.setState(`${base}.${state}`, val);
-		}
-		if (action === 'dispense') {
-			// the adapter has the values now; the next dispense starts from them
-			this.#tapType = null;
-			this.#tapAmount = null;
 		}
 	}
 }
