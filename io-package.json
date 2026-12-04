@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "grohe-smarthome",
-    "version": "0.8.0",
+    "version": "0.8.1",
     "news": {
+      "0.8.1": {
+        "en": "Web component: the info dialog uses the width of the dialog (two columns)\nDevice Manager and web component: small cards as in the Shelly adapter, every function under its own icon with a small dialog, compact info view\nAgents (MCP, e.g. pi-agent) can ask the adapter for help: it describes its states and controls\nFix repository checker warnings W5042 and W8905: build script moved to `scripts/`, Dependabot also covers `src-webcomponents/`",
+        "de": "Webkomponente: Der Infodialog hat die Breite (zwei Spalten)\nGerätemanager und Webkomponente: kleine Karten wie im Shelly-Adapter, jedes Symbol mit kleinem Dialog, kompakte Infoansicht\nAgenten (MCP, z. B. Pi-Agent) können den Adapter um Hilfe bitten.\nFix Repository-Checker Warnungen W5042 und W8905: Build-Skript auf `scripts/` verschoben, Dependabot deckt auch `src-webcomponents/` ab",
+        "ru": "Веб-компонент: информационное диалоговое окно использует ширину диалогового окна (два столбца)\nДиспетчер устройств и веб-компонент: маленькие карты, как в адаптере Shelly, каждая функция под собственным значком с небольшим диалоговым окном, компактное отображение информации\nАгенты (MCP, например pi-agent) могут обратиться за помощью к адаптеру: он описывает его состояния и элементы управления\nИсправьте предупреждения средства проверки репозитория W5042 и W8905: сценарий сборки перемещен на `scripts/`, Dependabot также охватывает `src-webcomponents/`",
+        "pt": "Componente Web: o diálogo info usa a largura do diálogo (duas colunas)\nGerenciador de dispositivos e componente web: placas pequenas como no adaptador Shelly, cada função com um pequeno diálogo e visão compacta\nAgentes (MCP, p. ex. pi-agent) podem pedir ajuda ao adaptador: descreve seus estados e controles\nCorrija os avisos W5042 e W8905: o script foi movido para `scripts/`, Dependabot também cobre `src-webcomponents/`",
+        "nl": "Webcomponent: het informatiedialoogvenster gebruikt de breedte van het dialoogvenster (twee kolommen)\nApparaatbeheer en webcomponent: kleine kaarten zoals in de Shelly-adapter, elke functie onder een eigen pictogram met een klein dialoogvenster, compacte informatieweergave\nAgenten (MCP, bijvoorbeeld pi-agent) kunnen de adapter om hulp vragen: deze beschrijft de status en bedieningselementen\nWaarschuwingen voor de repository checker W5042 en W8905 corrigeren: buildscript is verplaatst naar `scripts/`, Dependabot heeft ook betrekking op `src-webcomponents/`",
+        "fr": "Composant Web : la boîte de dialogue info utilise la largeur (deux colonnes)\nDevice Manager et composant Web : petites cartes, comme dans l'adaptateur Shelly, icône à chaque fonction avec une petite boîte de dialogue\nLes agents (MCP, p.ex. pi-agent) peuvent demander de l'aide à l'adaptateur : il décrit son état et ses commandes\nFix Repository Checker Warnings W5042 et W8905 : build script déplacé vers « scripts/», Dependabot couvre également « src-webcomponents/»",
+        "it": "Componente Web: la finestra info usa la larghezza (due colonne)\nDevice Manager e componente web: schede piccole come l'adattatore Shelly, ogni funzione a sua icona con un piccolo dialogo\nGli agenti (MCP, ad es. pi-agent) possono chiedere aiuto all'adattatore\nCorregge gli avvisi W5042 e W8905: script di build spostato in `scripts/, Dependabot copre anche `src-webcomponents/",
+        "es": "Componente web: el cuadro de información usa el ancho del cuadro (dos columnas)\nGestor de dispositivos y componente web: tarjetas pequeñas como en el adaptador Shelly, cada función con su propio icono con un pequeño cuadro de diálogo\nLos agentes (MCP, p. ej. pi-agent) pueden pedir ayuda al adaptador: describe sus estados y controles\nCorregir las advertencias del comprobador de repositorios W5042 y W8905: el script de compilación pasó a `scripts/`. El Dependabot también incluye `src-webcomponents/",
+        "pl": "Komponent sieci Web: okno dialogowe informacyjne wykorzystuje szerokość okna dialogowego (dwie kolumny)\nMenedżer urządzeń i komponent sieciowy: małe karty jak w adapterze Shelly, każda funkcja pod własną ikoną z małym dialogiem, kompaktowy widok informacji\nAgenci (MCP, np. pi-agent) mogą poprosić adapter o pomoc: opisuje jego stany i elementy sterujące\nNapraw ostrzeżenia sprawdzające repozytorium W5042 i W8905: skrypt kompilacji przeniesiony do `skryptów/ `, Dependabot obejmuje również `src-webcomponents/`",
+        "uk": "Веб-компонент: діалогове вікно інформації використовує ширину діалогового вікна (два стовпці)\nДиспетчер пристроїв та веб-компонент: невеликі карти, як у адаптері Shelly, кожна функція під власною піктограмою з невеликим діалоговим вікном, компактний перегляд інформації\nАгенти (MCP, наприклад, pi-agent) можуть звернутися за допомогою до адаптера: він описує його стани та елементи керування\nВиправлено попередження перевірки сховища W5042 та W8905: скрипт збірки переміщений до `scripts/`, Dependabot також охоплює `src-webcomponents/`",
+        "zh-cn": "Web 组件：信息对话框使用对话框的宽度（两列）\n设备管理器和 Web 组件：像 Shelly 适配器一样的小卡，每个功能都有自己的图标，有一个小对话框，紧凑的信息视图\n代理（MCP，例如 pi-agent）可以向适配器寻求帮助：它会描述其状态和控件\n修复存储库检查器警告 W5042 和 W8905：编译脚本移至 `scripts/`，Dependabot 还涵盖了 `src-webcomponents/`"
+      },
       "0.8.0": {
         "en": "Web component `iob-grohe-device-card` (ioBroker web-components): Grohe Sense, Sense Guard and Blue as a card in the look of the Device Manager, with an Info tab and a Controls tab, usable in devices, vis-2, admin and other hosts\nWeb component: info button with general appliance information (IDs, notification details, consumption averages, pressure measurement, Blue maintenance and operating data)\nUpdate Dependencies",
         "de": "Web-Komponente `iob-grohe-device-card` (ioBroker-Webkomponenten): Grohe Sense, Sense Guard und Blue als Karte im Gerätemanager, mit Info-Tabs und Steuerungen, nutzbar in Geräten, Vis-2, Admin und anderen Hosts\nWebkomponente: Infobutton mit allgemeinen Geräteinformationen (IDs, Hinweise, Durchschnittsverbrauch, Druckmessung, Blue Wartungs- und Betriebsdaten)\nAbhängigkeiten updaten",
@@ -80,19 +93,6 @@
         "pl": "Dodaj najnowszą wiadomość dla powiadomień\nDodaj ikony w powiadomieniach",
         "uk": "Додати останнє повідомлення для повідомлень\nДодати іконки в Ноти",
         "zh-cn": "添加最新通知信件\n在通知中添加图标"
-      },
-      "0.5.3": {
-        "en": "Modify notification manager to work with instances\nUpdate Dependencies",
-        "de": "Benachrichtigungsmanager ändern, um mit Instanzen zu arbeiten\nAnpassungsabhängigkeiten",
-        "ru": "Изменить менеджер уведомлений для работы с экземплярами\nОбновление зависимостей",
-        "pt": "Modificar o gerenciador de notificações para trabalhar com instâncias\nAtualizar dependências",
-        "nl": "Notificatiebeheer aanpassen om met instanties te werken\nAfhankelijkheden bijwerken",
-        "fr": "Modifier le gestionnaire de notification pour travailler avec les instances\nMettre à jour les dépendances",
-        "it": "Modificare il gestore di notifiche per lavorare con le istanze\nDipendenze di aggiornamento",
-        "es": "Modificar el administrador de notificación para trabajar con casos\nDependencias de actualización",
-        "pl": "Zmień menedżera powiadomień do pracy z instancjami\nAktualizuj zależności",
-        "uk": "Зміна диспетчера повідомлень для роботи з екземплярами\nОновлення залежності",
-        "zh-cn": "修改通知管理器以配合实例\n更新依赖关系"
       }
     },
     "titleLang": {
