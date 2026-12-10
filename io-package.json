@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "grohe-smarthome",
-    "version": "0.8.1",
+    "version": "0.8.2",
     "news": {
+      "0.8.2": {
+        "en": "New state `status.unreachable` (role `indicator.maintenance.unreach`) for vis and iot, the inverse of `status.online` (refers to #148)",
+        "de": "Neuer Status `status.unreachable` (role `indicator.maintenance.unreach`) für Vis und IoT, das Gegenteil von `status.online` (bezieht sich auf #148)",
+        "ru": "Новое состояние `status.unreachable` (роль `indicator.maintenance.unreach`) для vis и iot, противоположное состоянию `status.online` (относится к #148)",
+        "pt": "Novo estado `status.unreachable` (role `indicator.maintenance.unreach`) para vis e iot, o inverso de `status.online` (refere-se a #148)",
+        "nl": "Nieuwe status `status.unreachable` (rol `indicator.maintenance.unreach`) voor vis en iot, het omgekeerde van `status.online` (verwijst naar #148)",
+        "fr": "Nouvel état « status.unreachable » (rôle « indicator.maintenance.unreach ») pour vis et IoT, l'inverse de « status.online » (fait référence à #148)",
+        "it": "Nuovo stato «status.unreachable» (ruolo «indicator.maintenance.unreach») per vis e iot, l'inverso di «status.online» (si riferisce a #148)",
+        "es": "Nuevo estado `status.unreachable` (rol `indicator.maintenance.unreach`) para vis e iot, inverso a `status.online` (se refiere a #148)",
+        "pl": "Nowy stan `status.unreachable` (rola `indicator.mantenance.unreach`) dla vis i iot, odwrotność `status.online` (odnosi się do #148)",
+        "uk": "Новий стан `status.unreachable` (роль `індикатора.утримання.unreach`) для vis та iot, зворотна від `status.online` (відноситься до #148)",
+        "zh-cn": "vis 和 iot 的新状态 “status.unreachable”（角色 `indicator.maintenance.unreach`），与 “status.online” 的反面（参见 #148）"
+      },
       "0.8.1": {
         "en": "Web component: the info dialog uses the width of the dialog (two columns)\nDevice Manager and web component: small cards as in the Shelly adapter, every function under its own icon with a small dialog, compact info view\nAgents (MCP, e.g. pi-agent) can ask the adapter for help: it describes its states and controls\nFix repository checker warnings W5042 and W8905: build script moved to `scripts/`, Dependabot also covers `src-webcomponents/`",
         "de": "Webkomponente: Der Infodialog hat die Breite (zwei Spalten)\nGerätemanager und Webkomponente: kleine Karten wie im Shelly-Adapter, jedes Symbol mit kleinem Dialog, kompakte Infoansicht\nAgenten (MCP, z. B. Pi-Agent) können den Adapter um Hilfe bitten.\nFix Repository-Checker Warnungen W5042 und W8905: Build-Skript auf `scripts/` verschoben, Dependabot deckt auch `src-webcomponents/` ab",
@@ -80,19 +93,6 @@
         "pl": "Fixes Repo Checker\nZmień Raw- Stany na Bump Funktion dla Debugowania (patrz Doc.)\nProblemy z ustawieniami Błąd 404\nNowe funkcje dla Grohe z Snooze, Wycofanie i zraszacz\nRozszerzenie dokumentacji",
         "uk": "Виправлення Repo Checker\nЗміна сировинних станів до Bump Funktion для видалення (див. Doc.)\nВиправлення помилок помилка 404\nНові функції для Grohe з Snooze\nРозширена документація",
         "zh-cn": "修复 Repo 检查器\n将 Raw- States 更改为调试的 Bump Funktion( 见 Doc.)\n解决问题错误 404\n带有 Snooze 、 退出和喷洒器的 Grohe 的新功能\n扩展文档"
-      },
-      "0.5.4": {
-        "en": "Add latest Message for Notifications\nAdd Icons in Notifications",
-        "de": "Neueste Meldungen hinzufügen\nIcons in Notifications hinzufügen",
-        "ru": "Добавить последнее сообщение для уведомлений\nДобавление иконок в уведомления",
-        "pt": "Adicionar a última Mensagem para Notificações\nAdicionar Ícones nas Notificações",
-        "nl": "Laatste bericht voor meldingen toevoegen\nPictogrammen toevoegen in meldingen",
-        "fr": "Ajouter le dernier message de notification\nAjouter des icônes dans les notifications",
-        "it": "Aggiungi ultimo messaggio per le notifiche\nAggiungi icone nelle notifiche",
-        "es": "Añadir el último mensaje para las notificaciones\nAñadir iconos en notificaciones",
-        "pl": "Dodaj najnowszą wiadomość dla powiadomień\nDodaj ikony w powiadomieniach",
-        "uk": "Додати останнє повідомлення для повідомлень\nДодати іконки в Ноти",
-        "zh-cn": "添加最新通知信件\n在通知中添加图标"
       }
     },
     "titleLang": {
