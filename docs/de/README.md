@@ -185,6 +185,7 @@ grohe-smarthome.0.<applianceId>.*
 
 ```
 <applianceId>.status.online                 boolean
+<applianceId>.status.unreachable            boolean (Umkehrung von online)
 <applianceId>.status.updateAvailable        boolean
 <applianceId>.status.wifiQuality            number (falls verfügbar)
 

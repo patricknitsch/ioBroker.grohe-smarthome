@@ -1057,6 +1057,14 @@ class GroheSmarthome extends utils.Adapter {
 
 		if (status) {
 			await this._setBool(`${id}.status`, 'online', 'Online', 'indicator.reachable', status.connection);
+			// typedetector (vis, iot) only knows indicator.maintenance.unreach; online stays for existing scripts
+			await this._setBool(
+				`${id}.status`,
+				'unreachable',
+				'Unreachable',
+				'indicator.maintenance.unreach',
+				status.connection === undefined || status.connection === null ? undefined : !status.connection,
+			);
 			await this._setBool(
 				`${id}.status`,
 				'updateAvailable',
