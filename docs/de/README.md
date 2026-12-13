@@ -45,6 +45,17 @@ Aktiviere Push-Benachrichtigungen, um über Geräteereignisse informiert zu werd
 | 3 | **Ventil- & Steuerungsereignisse** | Ventil geöffnet / geschlossen, Zapfvorgang |
 | 4 | **Verbindungsfehler** | HTTP-Polling-Fehler (z. B. HTTP 403), werden bei jedem Fehler gesendet |
 
+#### ioBroker-Benachrichtigungen
+
+Mit **In den ioBroker-Benachrichtigungen anzeigen** (standardmäßig an) erscheinen Alarme, Warnungen, Geräte offline / online und Verbindungsfehler zur Grohe-Cloud auch im ioBroker-Benachrichtigungssystem (Glocke im Admin). Der Adapter [notification-manager](https://github.com/foxriver76/ioBroker.notification-manager) kann sie an einen Messenger weiterleiten. Das funktioniert ohne die Anbieter unten; die Kategorien oben (1, 2 und 4) legen fest, welche Ereignisse angezeigt werden.
+
+| ioBroker-Kategorie | Schweregrad | Ausgelöst bei |
+|---|---|---|
+| Alarm | alert | Grohe-Alarm (Kategorie 30) |
+| Warnung | notify | Grohe-Warnung (Kategorie 20) |
+| Gerät offline/online | notify | Ein Gerät geht offline oder ist wieder online |
+| Verbindung zur Grohe-Cloud | notify | Erste fehlgeschlagene Abfrage einer Serie und wenn die Abfrage wieder funktioniert |
+
 #### Benachrichtigungs-Icons
 
 | Icon | Bedeutung |
@@ -469,5 +480,6 @@ Der Fallback-Modus wird einmalig beim Start erkannt und für die gesamte Laufzei
 | `lib/waterConsumptionTracker.js` | Gespeicherter Gesamtwasserverbrauch der Sense Guard |
 | `lib/auth.js` | OAuth / Keycloak-Login und Token-Refresh |
 | `lib/notificationManager.js` | Versendet Push-Benachrichtigungen an konfigurierte Anbieter |
+| `lib/systemNotification.js` | Meldet Ereignisse an das ioBroker-Benachrichtigungssystem |
 | `lib/notificationMessages.js` | Lokalisierte Benachrichtigungsvorlagen und Grohe-Benachrichtigungstyp-Texte (11 Sprachen) |
 | `lib/apiDump.js` | Vollständiger API-Struktur-Dump für Diagnose (ausgelöst durch Raw-States-Option) |

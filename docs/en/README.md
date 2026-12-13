@@ -45,6 +45,17 @@ Enable push notifications to be informed about device events. Messages are sent 
 | 3 | **Valve & control events** | Valve opened / closed, water dispense |
 | 4 | **Connection errors** | HTTP polling failures (e.g. HTTP 403), sent on every failure |
 
+#### ioBroker notifications
+
+With **Show in the ioBroker notifications** (on by default) alarms, warnings, appliances going offline / online and Grohe cloud connection errors also appear in the ioBroker notification system (bell in the admin). The adapter [notification-manager](https://github.com/foxriver76/ioBroker.notification-manager) can forward them to a messenger. This works without the providers below; the categories above (1, 2 and 4) select which events are shown.
+
+| ioBroker category | Severity | Raised for |
+|---|---|---|
+| Alarm | alert | Grohe alarm (category 30) |
+| Warning | notify | Grohe warning (category 20) |
+| Appliance offline/online | notify | An appliance goes offline or comes back online |
+| Grohe cloud connection | notify | First failed poll of a series, and when polling recovers |
+
 #### Notification icons
 
 | Icon | Meaning |
@@ -468,5 +479,6 @@ Fallback mode is detected once on startup and maintained for the lifetime of the
 | `lib/waterConsumptionTracker.js` | Persistent total water consumption of the Sense Guard |
 | `lib/auth.js` | OAuth / Keycloak login and token refresh |
 | `lib/notificationManager.js` | Dispatches push notifications to configured providers |
+| `lib/systemNotification.js` | Raises the notifications of the ioBroker notification system |
 | `lib/notificationMessages.js` | Localized message templates and Grohe notification type texts (11 languages) |
 | `lib/apiDump.js` | Full API structure dump for diagnostics (triggered by Raw states option) |

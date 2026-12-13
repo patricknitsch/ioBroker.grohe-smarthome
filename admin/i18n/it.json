@@ -34,5 +34,7 @@
 	"notifyInstanceMatrixLabel": "Istanza Matrix",
 	"notifyUseSynochatLabel": "Usa Synology Chat",
 	"notifyInstanceSynochatLabel": "Istanza Synology Chat",
-	"notifyChannelSynochatLabel": "Canale Synology Chat"
+	"notifyChannelSynochatLabel": "Canale Synology Chat",
+	"systemNotifyEnabledLabel": "Mostra nelle notifiche di ioBroker",
+	"systemNotifyEnabledHelp": "Mostra le categorie scelte nel sistema di notifiche di ioBroker (campanella nell'admin); l'adattatore notification-manager può inoltrarle. Indipendente dai servizi di messaggistica sotto."
 }

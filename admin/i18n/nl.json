@@ -34,5 +34,7 @@
 	"notifyInstanceMatrixLabel": "Matrix-instantie",
 	"notifyUseSynochatLabel": "Synology Chat gebruiken",
 	"notifyInstanceSynochatLabel": "Synology Chat-instantie",
-	"notifyChannelSynochatLabel": "Synology Chat-kanaal"
+	"notifyChannelSynochatLabel": "Synology Chat-kanaal",
+	"systemNotifyEnabledLabel": "Tonen in de ioBroker-meldingen",
+	"systemNotifyEnabledHelp": "Toont de gekozen categorieën in het ioBroker-meldingssysteem (bel in de admin); de adapter notification-manager kan ze doorsturen. Onafhankelijk van de berichtendiensten hieronder."
 }
