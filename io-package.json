@@ -165,6 +165,167 @@
       }
     ]
   },
+  "notifications": [
+    {
+      "scope": "grohe-smarthome",
+      "name": {
+        "en": "Grohe Smarthome",
+        "de": "Grohe Smarthome",
+        "ru": "Grohe Smarthome",
+        "pt": "Grohe Smarthome",
+        "nl": "Grohe Smarthome",
+        "fr": "Grohe Smarthome",
+        "it": "Grohe Smarthome",
+        "es": "Grohe Smarthome",
+        "pl": "Grohe Smarthome",
+        "uk": "Grohe Smarthome",
+        "zh-cn": "Grohe Smarthome"
+      },
+      "description": {
+        "en": "Alarms, warnings and connection state of your Grohe appliances",
+        "de": "Alarme, Warnungen und Verbindungsstatus deiner Grohe-Geräte",
+        "ru": "Тревоги, предупреждения и состояние подключения ваших устройств Grohe",
+        "pt": "Alarmes, avisos e estado de ligação dos seus aparelhos Grohe",
+        "nl": "Alarmen, waarschuwingen en verbindingsstatus van je Grohe-apparaten",
+        "fr": "Alarmes, avertissements et état de connexion de vos appareils Grohe",
+        "it": "Allarmi, avvisi e stato di connessione dei tuoi dispositivi Grohe",
+        "es": "Alarmas, advertencias y estado de conexión de tus dispositivos Grohe",
+        "pl": "Alarmy, ostrzeżenia i stan połączenia Twoich urządzeń Grohe",
+        "uk": "Тривоги, попередження та стан підключення ваших пристроїв Grohe",
+        "zh-cn": "您的 Grohe 设备的警报、警告和连接状态"
+      },
+      "categories": [
+        {
+          "category": "deviceAlarm",
+          "name": {
+            "en": "Alarm",
+            "de": "Alarm",
+            "ru": "Тревога",
+            "pt": "Alarme",
+            "nl": "Alarm",
+            "fr": "Alarme",
+            "it": "Allarme",
+            "es": "Alarma",
+            "pl": "Alarm",
+            "uk": "Тривога",
+            "zh-cn": "警报"
+          },
+          "description": {
+            "en": "An appliance reported an alarm (e.g. flooding, sensor or system error)",
+            "de": "Ein Gerät hat einen Alarm gemeldet (z. B. Wasseraustritt, Sensor- oder Systemfehler)",
+            "ru": "Устройство сообщило о тревоге (например, протечка, ошибка датчика или системы)",
+            "pt": "Um aparelho comunicou um alarme (p. ex. inundação, erro de sensor ou de sistema)",
+            "nl": "Een apparaat meldde een alarm (bijv. lekkage, sensor- of systeemfout)",
+            "fr": "Un appareil a signalé une alarme (p. ex. inondation, erreur de capteur ou système)",
+            "it": "Un dispositivo ha segnalato un allarme (ad es. allagamento, errore del sensore o di sistema)",
+            "es": "Un dispositivo informó de una alarma (p. ej. inundación, error del sensor o del sistema)",
+            "pl": "Urządzenie zgłosiło alarm (np. zalanie, błąd czujnika lub systemu)",
+            "uk": "Пристрій повідомив про тривогу (наприклад, протікання, помилка датчика або системи)",
+            "zh-cn": "设备报告了警报（例如漏水、传感器或系统错误）"
+          },
+          "severity": "alert",
+          "regex": [],
+          "limit": 10
+        },
+        {
+          "category": "deviceWarning",
+          "name": {
+            "en": "Warning",
+            "de": "Warnung",
+            "ru": "Предупреждение",
+            "pt": "Aviso",
+            "nl": "Waarschuwing",
+            "fr": "Avertissement",
+            "it": "Avviso",
+            "es": "Advertencia",
+            "pl": "Ostrzeżenie",
+            "uk": "Попередження",
+            "zh-cn": "警告"
+          },
+          "description": {
+            "en": "An appliance reported a warning (e.g. battery, temperature, WiFi, filter or CO₂)",
+            "de": "Ein Gerät hat eine Warnung gemeldet (z. B. Batterie, Temperatur, WLAN, Filter oder CO₂)",
+            "ru": "Устройство сообщило о предупреждении (например, батарея, температура, WiFi, фильтр или CO₂)",
+            "pt": "Um aparelho comunicou um aviso (p. ex. bateria, temperatura, WiFi, filtro ou CO₂)",
+            "nl": "Een apparaat meldde een waarschuwing (bijv. batterij, temperatuur, wifi, filter of CO₂)",
+            "fr": "Un appareil a signalé un avertissement (p. ex. batterie, température, WiFi, filtre ou CO₂)",
+            "it": "Un dispositivo ha segnalato un avviso (ad es. batteria, temperatura, WiFi, filtro o CO₂)",
+            "es": "Un dispositivo informó de una advertencia (p. ej. batería, temperatura, WiFi, filtro o CO₂)",
+            "pl": "Urządzenie zgłosiło ostrzeżenie (np. bateria, temperatura, WiFi, filtr lub CO₂)",
+            "uk": "Пристрій повідомив про попередження (наприклад, батарея, температура, WiFi, фільтр або CO₂)",
+            "zh-cn": "设备报告了警告（例如电池、温度、WiFi、滤芯或 CO₂）"
+          },
+          "severity": "notify",
+          "regex": [],
+          "limit": 10
+        },
+        {
+          "category": "deviceConnection",
+          "name": {
+            "en": "Appliance offline/online",
+            "de": "Gerät offline/online",
+            "ru": "Устройство офлайн/онлайн",
+            "pt": "Aparelho offline/online",
+            "nl": "Apparaat offline/online",
+            "fr": "Appareil hors ligne/en ligne",
+            "it": "Dispositivo offline/online",
+            "es": "Dispositivo sin conexión/en línea",
+            "pl": "Urządzenie offline/online",
+            "uk": "Пристрій офлайн/онлайн",
+            "zh-cn": "设备离线/在线"
+          },
+          "description": {
+            "en": "An appliance went offline or came back online",
+            "de": "Ein Gerät ist offline gegangen oder wieder online",
+            "ru": "Устройство отключилось или снова в сети",
+            "pt": "Um aparelho ficou offline ou voltou a estar online",
+            "nl": "Een apparaat ging offline of is weer online",
+            "fr": "Un appareil s'est déconnecté ou est de nouveau en ligne",
+            "it": "Un dispositivo è andato offline o è tornato online",
+            "es": "Un dispositivo se desconectó o volvió a estar en línea",
+            "pl": "Urządzenie przeszło w tryb offline lub wróciło online",
+            "uk": "Пристрій вийшов з мережі або знову онлайн",
+            "zh-cn": "设备已离线或重新上线"
+          },
+          "severity": "notify",
+          "regex": [],
+          "limit": 10
+        },
+        {
+          "category": "apiConnection",
+          "name": {
+            "en": "Grohe cloud connection",
+            "de": "Verbindung zur Grohe-Cloud",
+            "ru": "Подключение к облаку Grohe",
+            "pt": "Ligação à nuvem Grohe",
+            "nl": "Verbinding met de Grohe-cloud",
+            "fr": "Connexion au cloud Grohe",
+            "it": "Connessione al cloud Grohe",
+            "es": "Conexión con la nube de Grohe",
+            "pl": "Połączenie z chmurą Grohe",
+            "uk": "Підключення до хмари Grohe",
+            "zh-cn": "Grohe 云连接"
+          },
+          "description": {
+            "en": "The Grohe cloud could not be polled (e.g. HTTP 403), or polling recovered",
+            "de": "Die Grohe-Cloud konnte nicht abgefragt werden (z. B. HTTP 403) oder die Abfrage funktioniert wieder",
+            "ru": "Не удалось опросить облако Grohe (например, HTTP 403) или опрос восстановлен",
+            "pt": "Não foi possível consultar a nuvem Grohe (p. ex. HTTP 403) ou a consulta foi restabelecida",
+            "nl": "De Grohe-cloud kon niet worden opgevraagd (bijv. HTTP 403) of het opvragen werkt weer",
+            "fr": "Le cloud Grohe n'a pas pu être interrogé (p. ex. HTTP 403), ou l'interrogation fonctionne de nouveau",
+            "it": "Non è stato possibile interrogare il cloud Grohe (ad es. HTTP 403) o l'interrogazione è ripristinata",
+            "es": "No se pudo consultar la nube de Grohe (p. ej. HTTP 403) o la consulta se ha restablecido",
+            "pl": "Nie udało się odpytać chmury Grohe (np. HTTP 403) lub odpytywanie zostało przywrócone",
+            "uk": "Не вдалося опитати хмару Grohe (наприклад, HTTP 403) або опитування відновлено",
+            "zh-cn": "无法轮询 Grohe 云（例如 HTTP 403），或轮询已恢复"
+          },
+          "severity": "notify",
+          "regex": [],
+          "limit": 10
+        }
+      ]
+    }
+  ],
   "native": {
     "email": "",
     "password": "",
@@ -196,7 +357,8 @@
     "notifyInstanceMatrix": "",
     "notifyUseSynochat": false,
     "notifyInstanceSynochat": "",
-    "notifyChannelSynochat": ""
+    "notifyChannelSynochat": "",
+    "systemNotifyEnabled": true
   },
   "protectedNative": [
     "password"

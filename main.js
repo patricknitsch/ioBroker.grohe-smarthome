@@ -6,6 +6,7 @@ const GroheClient = require('./lib/groheClient');
 const { WaterConsumptionTracker, addDays } = require('./lib/waterConsumptionTracker');
 const { GroheDeviceManagement } = require('./lib/device-manager');
 const { sendNotification } = require('./lib/notificationManager');
+const { raiseSystemNotification } = require('./lib/systemNotification');
 const {
 	getNotificationMessage,
 	getLocalizedNotificationType,
@@ -295,11 +296,12 @@ class GroheSmarthome extends utils.Adapter {
 				this.log.info(
 					`Polling recovered after ${this.consecutiveErrors} error(s), interval reset to ${this.baseInterval}s`,
 				);
-				if (this.config.notifyEnabled && this.config.notifyOnConnError) {
-					await sendNotification(
-						this,
-						getNotificationMessage(this, 'pollingRecovered', { count: this.consecutiveErrors }),
-					);
+				if (this.config.notifyOnConnError) {
+					const text = getNotificationMessage(this, 'pollingRecovered', { count: this.consecutiveErrors });
+					raiseSystemNotification(this, 'apiConnection', text);
+					if (this.config.notifyEnabled) {
+						await sendNotification(this, text);
+					}
 				}
 				this.consecutiveErrors = 0;
 				this.currentPollInterval = this.baseInterval;
@@ -381,7 +383,8 @@ class GroheSmarthome extends utils.Adapter {
 			);
 
 			// Send connection-error notification on every polling failure
-			if (this.config.notifyEnabled && this.config.notifyOnConnError) {
+			// (ioBroker notification system: only the first failure of a streak)
+			if (this.config.notifyOnConnError) {
 				const notifReason =
 					httpStatus === 403 ? getNotificationMessage(this, 'reason403') : err.message || String(err);
 				const localReason = getNotificationMessage(this, 'pollingError', {
@@ -393,7 +396,12 @@ class GroheSmarthome extends utils.Adapter {
 					interval: this.currentPollInterval,
 					errors: this.consecutiveErrors,
 				});
-				await sendNotification(this, `${localReason}\n${localRetry}`);
+				if (this.consecutiveErrors === 1) {
+					raiseSystemNotification(this, 'apiConnection', `${localReason}\n${localRetry}`);
+				}
+				if (this.config.notifyEnabled) {
+					await sendNotification(this, `${localReason}\n${localRetry}`);
+				}
 			}
 		}
 	}
@@ -1078,14 +1086,16 @@ class GroheSmarthome extends utils.Adapter {
 			}
 
 			// Detect online/offline changes and send warning notifications
-			if (this.config.notifyEnabled && this.config.notifyOnWarnings && status.connection !== undefined) {
+			if (this._notifyAny() && this.config.notifyOnWarnings && status.connection !== undefined) {
 				const prev = this._deviceOnlineState.get(id);
 				const cur = Boolean(status.connection);
 				if (prev !== undefined && prev !== cur) {
 					const dev = this.devices.get(id);
 					const devName = dev?.name || id;
 					const msgKey = cur ? 'deviceOnline' : 'deviceOffline';
-					await sendNotification(this, getNotificationMessage(this, msgKey, { device: devName }));
+					const text = getNotificationMessage(this, msgKey, { device: devName });
+					raiseSystemNotification(this, 'deviceConnection', text);
+					await sendNotification(this, text);
 				}
 				this._deviceOnlineState.set(id, cur);
 			}
@@ -1095,6 +1105,16 @@ class GroheSmarthome extends utils.Adapter {
 	/* ================================================================== */
 	/*  Latest notification (all devices)                                 */
 	/* ================================================================== */
+
+	/**
+	 * Whether any notification output is on: the messaging providers or the ioBroker
+	 * notification system. The categories (alarms, warnings, …) apply to both.
+	 *
+	 * @returns {boolean} True when notifications are sent somewhere.
+	 */
+	_notifyAny() {
+		return Boolean(this.config.notifyEnabled) || this.config.systemNotifyEnabled !== false;
+	}
 
 	async _updateLatestNotification(id, appliance) {
 		const notifications = appliance.notifications || [];
@@ -1121,7 +1141,7 @@ class GroheSmarthome extends utils.Adapter {
 		await this._setNum(`${id}.notifications`, 'latestType', 'Notification type', '', 'value', type);
 
 		// Push notification for new Grohe alarms (30), warnings (20) and latestMessage changes (under warnings category)
-		if (this.config.notifyEnabled && latest.timestamp) {
+		if (this._notifyAny() && latest.timestamp) {
 			const hadLastSeen = this._notifLastSeen.has(id);
 			const lastSeen = this._notifLastSeen.get(id);
 			if (lastSeen !== latest.timestamp) {
@@ -1136,9 +1156,11 @@ class GroheSmarthome extends utils.Adapter {
 
 					if (cat === 30 && this.config.notifyOnAlarms) {
 						const prefix = getNotificationMessage(this, 'alarmPrefix');
+						raiseSystemNotification(this, 'deviceAlarm', `${prefix} – ${devName}: ${typeText}`);
 						await sendNotification(this, `${prefix} – ${devName}: ${typeText}`);
 					} else if (cat === 20 && this.config.notifyOnWarnings) {
 						const prefix = getNotificationMessage(this, 'warningPrefix');
+						raiseSystemNotification(this, 'deviceWarning', `${prefix} – ${devName}: ${typeText}`);
 						await sendNotification(this, `${prefix} – ${devName}: ${typeText}`);
 					} else if (this.config.notifyOnWarnings) {
 						await sendNotification(

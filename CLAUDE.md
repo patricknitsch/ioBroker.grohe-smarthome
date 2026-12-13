@@ -13,6 +13,7 @@ Guidelines for working on **ioBroker.grohe-smarthome**, an ioBroker adapter for 
 | `lib/device-manager.js` | Device Manager UI (`@iobroker/dm-utils`) |
 | `lib/dm-actions.js` | Functions of the Device Manager cards: one icon with its dialog / confirmation per function |
 | `lib/notificationManager.js`, `lib/notificationMessages.js` | Push notifications and their localized texts |
+| `lib/systemNotification.js` | Notifications of the ioBroker notification system (scope and categories in `io-package.json` → `notifications`) |
 | `lib/apiDump.js` | Raw API structure dump for diagnostics |
 | `lib/web-components.js` | Backend of the web component: appliance list for its settings (`getDevices`) |
 | `lib/help.js` | Answer to the message `help` for agents (MCP, pi-agent `adapter_help`) |
