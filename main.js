@@ -1174,6 +1174,9 @@ class GroheSmarthome extends utils.Adapter {
 						raiseSystemNotification(this, 'deviceWarning', `${prefix} – ${devName}: ${typeText}`);
 						await sendNotification(this, `${prefix} – ${devName}: ${typeText}`);
 					} else if (this.config.notifyOnWarnings) {
+						if (cat === 10) {
+							raiseSystemNotification(this, 'deviceInfo', `${catName} – ${devName}: ${typeText}`);
+						}
 						await sendNotification(
 							this,
 							getNotificationMessage(this, 'latestMessageChanged', {

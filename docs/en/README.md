@@ -47,12 +47,13 @@ Enable push notifications to be informed about device events. Messages are sent 
 
 #### ioBroker notifications
 
-With **Show in the ioBroker notifications** (on by default) all four categories also appear in the ioBroker notification system (bell in the admin), each with its severity: critical alarms, warnings (including appliances going offline / online and Grohe cloud connection errors) and information (valve and control events). The adapter [notification-manager](https://github.com/foxriver76/ioBroker.notification-manager) can forward them to a messenger. This works without the providers below; the categories above select which events are shown.
+With **Show in the ioBroker notifications** (on by default) all four categories also appear in the ioBroker notification system (bell in the admin), each with its severity: critical alarms, warnings (including appliances going offline / online and Grohe cloud connection errors) and information (Grohe information messages, valve and control events). The adapter [notification-manager](https://github.com/foxriver76/ioBroker.notification-manager) can forward them to a messenger. This works without the providers below; the categories above select which events are shown.
 
 | ioBroker category | Severity | Raised for |
 |---|---|---|
 | Alarm | alert | Grohe alarm (category 30) |
 | Warning | notify | Grohe warning (category 20) |
+| Information | info | Grohe information (category 10), with category 2 |
 | Appliance offline/online | notify | An appliance goes offline or comes back online |
 | Grohe cloud connection | notify | First failed poll of a series, and when polling recovers |
 | Valve & control event | info | Valve opened / closed or water dispensed through the adapter (category 3, off by default) |

@@ -260,6 +260,38 @@
           "limit": 10
         },
         {
+          "category": "deviceInfo",
+          "name": {
+            "en": "Information",
+            "de": "Information",
+            "ru": "Информация",
+            "pt": "Informação",
+            "nl": "Informatie",
+            "fr": "Information",
+            "it": "Informazione",
+            "es": "Información",
+            "pl": "Informacja",
+            "uk": "Інформація",
+            "zh-cn": "信息"
+          },
+          "description": {
+            "en": "An appliance reported an information message (Grohe category 10)",
+            "de": "Ein Gerät hat eine Information gemeldet (Grohe-Kategorie 10)",
+            "ru": "Устройство сообщило информационное сообщение (категория Grohe 10)",
+            "pt": "Um aparelho comunicou uma mensagem informativa (categoria Grohe 10)",
+            "nl": "Een apparaat heeft een informatiemelding gegeven (Grohe-categorie 10)",
+            "fr": "Un appareil a signalé un message d'information (catégorie Grohe 10)",
+            "it": "Un dispositivo ha segnalato un messaggio informativo (categoria Grohe 10)",
+            "es": "Un dispositivo ha notificado un mensaje informativo (categoría Grohe 10)",
+            "pl": "Urządzenie zgłosiło komunikat informacyjny (kategoria Grohe 10)",
+            "uk": "Пристрій повідомив інформаційне повідомлення (категорія Grohe 10)",
+            "zh-cn": "设备报告了一条信息消息（Grohe 类别 10）"
+          },
+          "severity": "info",
+          "regex": [],
+          "limit": 10
+        },
+        {
           "category": "deviceConnection",
           "name": {
             "en": "Appliance offline/online",
