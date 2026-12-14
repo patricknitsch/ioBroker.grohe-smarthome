@@ -1116,6 +1116,17 @@ class GroheSmarthome extends utils.Adapter {
 		return Boolean(this.config.notifyEnabled) || this.config.systemNotifyEnabled !== false;
 	}
 
+	/**
+	 * Report a valve or control event (category 3) to the ioBroker notification system
+	 * (severity info) and to the messaging providers.
+	 *
+	 * @param {string} text - The localized message.
+	 */
+	async _notifyControl(text) {
+		raiseSystemNotification(this, 'deviceControl', text);
+		await sendNotification(this, text);
+	}
+
 	async _updateLatestNotification(id, appliance) {
 		const notifications = appliance.notifications || [];
 		if (notifications.length === 0) {
@@ -1204,9 +1215,8 @@ class GroheSmarthome extends utils.Adapter {
 				await this.client.setValve(locationId, roomId, applianceId, true);
 				await this.setState(stateId, { val: false, ack: true });
 				await this._readbackCommand(applianceId, locationId, roomId);
-				if (this.config.notifyEnabled && this.config.notifyOnControl) {
-					await sendNotification(
-						this,
+				if (this.config.notifyOnControl) {
+					await this._notifyControl(
 						getNotificationMessage(this, 'valveOpened', { device: dev.name || applianceId }),
 					);
 				}
@@ -1218,9 +1228,8 @@ class GroheSmarthome extends utils.Adapter {
 				await this.client.setValve(locationId, roomId, applianceId, false);
 				await this.setState(stateId, { val: false, ack: true });
 				await this._readbackCommand(applianceId, locationId, roomId);
-				if (this.config.notifyEnabled && this.config.notifyOnControl) {
-					await sendNotification(
-						this,
+				if (this.config.notifyOnControl) {
+					await this._notifyControl(
 						getNotificationMessage(this, 'valveClosed', { device: dev.name || applianceId }),
 					);
 				}
@@ -1371,15 +1380,14 @@ class GroheSmarthome extends utils.Adapter {
 				this.log.info(`Dispensing: type=${tapType} amount=${tapAmount}ml for ${applianceId}`);
 				await this.client.tapWater(locationId, roomId, applianceId, tapType, tapAmount);
 				await this.setState(stateId, { val: false, ack: true });
-				if (this.config.notifyEnabled && this.config.notifyOnControl) {
+				if (this.config.notifyOnControl) {
 					const tapTypeNames = {
 						1: getNotificationMessage(this, 'tapStill'),
 						2: getNotificationMessage(this, 'tapMedium'),
 						3: getNotificationMessage(this, 'tapCarbonated'),
 					};
 					const typeName = tapTypeNames[tapType] || String(tapType);
-					await sendNotification(
-						this,
+					await this._notifyControl(
 						getNotificationMessage(this, 'waterDispensed', {
 							device: dev.name || applianceId,
 							amount: tapAmount,

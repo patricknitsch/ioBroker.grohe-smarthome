@@ -47,7 +47,7 @@ Aktiviere Push-Benachrichtigungen, um über Geräteereignisse informiert zu werd
 
 #### ioBroker-Benachrichtigungen
 
-Mit **In den ioBroker-Benachrichtigungen anzeigen** (standardmäßig an) erscheinen Alarme, Warnungen, Geräte offline / online und Verbindungsfehler zur Grohe-Cloud auch im ioBroker-Benachrichtigungssystem (Glocke im Admin). Der Adapter [notification-manager](https://github.com/foxriver76/ioBroker.notification-manager) kann sie an einen Messenger weiterleiten. Das funktioniert ohne die Anbieter unten; die Kategorien oben (1, 2 und 4) legen fest, welche Ereignisse angezeigt werden.
+Mit **In den ioBroker-Benachrichtigungen anzeigen** (standardmäßig an) erscheinen alle vier Kategorien auch im ioBroker-Benachrichtigungssystem (Glocke im Admin), jeweils mit ihrem Schweregrad: kritische Meldungen, Warnungen (auch Geräte offline / online und Verbindungsfehler zur Grohe-Cloud) und Informationen (Ventil- und Steuerungsereignisse). Der Adapter [notification-manager](https://github.com/foxriver76/ioBroker.notification-manager) kann sie an einen Messenger weiterleiten. Das funktioniert ohne die Anbieter unten; die Kategorien oben legen fest, welche Ereignisse angezeigt werden.
 
 | ioBroker-Kategorie | Schweregrad | Ausgelöst bei |
 |---|---|---|
@@ -55,6 +55,7 @@ Mit **In den ioBroker-Benachrichtigungen anzeigen** (standardmäßig an) erschei
 | Warnung | notify | Grohe-Warnung (Kategorie 20) |
 | Gerät offline/online | notify | Ein Gerät geht offline oder ist wieder online |
 | Verbindung zur Grohe-Cloud | notify | Erste fehlgeschlagene Abfrage einer Serie und wenn die Abfrage wieder funktioniert |
+| Ventil- & Steuerungsereignis | info | Ventil über den Adapter geöffnet / geschlossen oder Wasser gezapft (Kategorie 3, standardmäßig aus) |
 
 #### Benachrichtigungs-Icons
 
