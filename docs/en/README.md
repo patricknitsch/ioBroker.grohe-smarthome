@@ -463,6 +463,8 @@ Fallback mode is detected once on startup and maintained for the lifetime of the
 | HTTP 403 | Warning logged; suggests checking Grohe account / app |
 | HTTP 404 on `/pressuremeasurement` | Debug log only (no measurement data yet is normal) |
 | HTTP 404 on `/dashboard` | Switches to fallback discovery |
+| HTTP 408 on a valve command | The appliance did not confirm in time. The adapter reads the valve state back: if it shows the requested state, only a warning is logged and the command counts as done; otherwise an error is logged and, with category 2, a warning notification is sent. The button is reset in both cases |
+| Failed command (HTTP 408, 403/429, 5xx, timeout) | Logged with an explanation and what to do instead of the raw `Request failed with status code …` |
 | `HTTPS_PROXY` set without `NODE_USE_ENV_PROXY=1` | Warning logged once: Node.js `fetch` uses the proxy only with `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ / 24+), otherwise requests go out directly |
 
 ---
@@ -484,5 +486,6 @@ Fallback mode is detected once on startup and maintained for the lifetime of the
 | `lib/httpClient.js` | Small HTTP client on the built-in `fetch` of Node.js |
 | `lib/notificationManager.js` | Dispatches push notifications to configured providers |
 | `lib/systemNotification.js` | Raises the notifications of the ioBroker notification system |
+| `lib/commandError.js` | Explains failed commands (e.g. HTTP 408) and decides whether a valve command worked after a timeout |
 | `lib/notificationMessages.js` | Localized message templates and Grohe notification type texts (11 languages) |
 | `lib/apiDump.js` | Full API structure dump for diagnostics (triggered by Raw states option) |

@@ -464,6 +464,8 @@ Der Fallback-Modus wird einmalig beim Start erkannt und für die gesamte Laufzei
 | HTTP 403 | Warnung geloggt; Hinweis, Grohe-Konto / App zu prüfen |
 | HTTP 404 bei `/pressuremeasurement` | Nur Debug-Log (kein Messwert bisher ist normal) |
 | HTTP 404 bei `/dashboard` | Wechsel in Fallback-Erkennung |
+| HTTP 408 bei einem Ventilbefehl | Das Gerät hat nicht rechtzeitig bestätigt. Der Adapter liest den Ventilzustand zurück: Zeigt er den gewünschten Zustand, wird nur eine Warnung geloggt und der Befehl gilt als ausgeführt; sonst wird ein Fehler geloggt und mit Kategorie 2 eine Warnung gemeldet. Der Button wird in beiden Fällen zurückgesetzt |
+| Fehlgeschlagener Befehl (HTTP 408, 403/429, 5xx, Timeout) | Wird mit Erklärung und Handlungshinweis geloggt statt mit dem rohen `Request failed with status code …` |
 | `HTTPS_PROXY` gesetzt ohne `NODE_USE_ENV_PROXY=1` | Einmalige Warnung: `fetch` von Node.js nutzt den Proxy nur mit `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ / 24+), sonst gehen die Anfragen direkt raus |
 
 ---
@@ -485,5 +487,6 @@ Der Fallback-Modus wird einmalig beim Start erkannt und für die gesamte Laufzei
 | `lib/httpClient.js` | Kleiner HTTP-Client auf Basis des eingebauten `fetch` von Node.js |
 | `lib/notificationManager.js` | Versendet Push-Benachrichtigungen an konfigurierte Anbieter |
 | `lib/systemNotification.js` | Meldet Ereignisse an das ioBroker-Benachrichtigungssystem |
+| `lib/commandError.js` | Erklärt fehlgeschlagene Befehle (z. B. HTTP 408) und entscheidet, ob ein Ventilbefehl nach einem Timeout ausgeführt wurde |
 | `lib/notificationMessages.js` | Lokalisierte Benachrichtigungsvorlagen und Grohe-Benachrichtigungstyp-Texte (11 Sprachen) |
 | `lib/apiDump.js` | Vollständiger API-Struktur-Dump für Diagnose (ausgelöst durch Raw-States-Option) |

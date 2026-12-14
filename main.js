@@ -8,6 +8,12 @@ const { GroheDeviceManagement } = require('./lib/device-manager');
 const { sendNotification } = require('./lib/notificationManager');
 const { raiseSystemNotification } = require('./lib/systemNotification');
 const {
+	commandErrorStatus,
+	isCommandTimeout,
+	describeCommandError,
+	valveCommandOutcome,
+} = require('./lib/commandError');
+const {
 	getNotificationMessage,
 	getLocalizedNotificationType,
 	getLocalizedCategoryName,
@@ -1212,30 +1218,9 @@ class GroheSmarthome extends utils.Adapter {
 			const { locationId, roomId } = dev;
 			const tail = parts.slice(3).join('.');
 
-			// Sense Guard: valve open
-			if (tail === 'controls.valveOpen' && state.val) {
-				this.log.info(`Opening valve for ${applianceId}`);
-				await this.client.setValve(locationId, roomId, applianceId, true);
-				await this.setState(stateId, { val: false, ack: true });
-				await this._readbackCommand(applianceId, locationId, roomId);
-				if (this.config.notifyOnControl) {
-					await this._notifyControl(
-						getNotificationMessage(this, 'valveOpened', { device: dev.name || applianceId }),
-					);
-				}
-				return;
-			}
-			// Sense Guard: valve close
-			if (tail === 'controls.valveClose' && state.val) {
-				this.log.info(`Closing valve for ${applianceId}`);
-				await this.client.setValve(locationId, roomId, applianceId, false);
-				await this.setState(stateId, { val: false, ack: true });
-				await this._readbackCommand(applianceId, locationId, roomId);
-				if (this.config.notifyOnControl) {
-					await this._notifyControl(
-						getNotificationMessage(this, 'valveClosed', { device: dev.name || applianceId }),
-					);
-				}
+			// Sense Guard: valve open / close
+			if ((tail === 'controls.valveOpen' || tail === 'controls.valveClose') && state.val) {
+				await this._commandValve(stateId, dev, applianceId, tail === 'controls.valveOpen');
 				return;
 			}
 			// Sense Guard: pressure measurement
@@ -1307,7 +1292,7 @@ class GroheSmarthome extends utils.Adapter {
 							ack: true,
 						});
 					} catch (err) {
-						this.log.error(`Action failed (${stateId}): ${err.message}`);
+						this.log.error(`Action failed (${stateId}): ${describeCommandError(err)}`);
 					} finally {
 						if (this.withdrawalLimitTimers.get(applianceId) === timer) {
 							this.withdrawalLimitTimers.delete(applianceId);
@@ -1415,7 +1400,68 @@ class GroheSmarthome extends utils.Adapter {
 				return;
 			}
 		} catch (err) {
-			this.log.error(`Action failed (${stateId}): ${err.message}`);
+			this.log.error(`Action failed (${stateId}): ${describeCommandError(err)}`);
+		}
+	}
+
+	/**
+	 * Open or close the valve of a Sense Guard. The Grohe cloud answers HTTP 408 when the
+	 * appliance does not confirm in time, although the valve often moves anyway: then the
+	 * read back state decides whether the command worked.
+	 *
+	 * @param {string} stateId - The button state that triggered the command.
+	 * @param {{locationId: string, roomId: string, name?: string}} dev - The appliance.
+	 * @param {string} applianceId - The appliance ID.
+	 * @param {boolean} open - True to open, false to close the valve.
+	 */
+	async _commandValve(stateId, dev, applianceId, open) {
+		if (!this.client) {
+			return;
+		}
+		const { locationId, roomId } = dev;
+		const devName = dev.name || applianceId;
+		this.log.info(`${open ? 'Opening' : 'Closing'} valve for ${applianceId}`);
+		let error;
+		try {
+			await this.client.setValve(locationId, roomId, applianceId, open);
+		} catch (err) {
+			error = err;
+		}
+		// Reset the button in any case, so the next press triggers again
+		await this.setState(stateId, { val: false, ack: true });
+		const valveOpen = await this._readbackCommand(applianceId, locationId, roomId);
+
+		if (valveCommandOutcome(error, valveOpen, open) === 'confirmedAfterTimeout') {
+			this.log.warn(
+				`Grohe did not confirm the valve command for ${devName} in time (${commandErrorStatus(error) ? `HTTP ${commandErrorStatus(error)}` : 'timeout'}), but reports the valve as ${open ? 'open' : 'closed'} now`,
+			);
+			error = undefined;
+		}
+		if (!error) {
+			if (this.config.notifyOnControl) {
+				await this._notifyControl(
+					getNotificationMessage(this, open ? 'valveOpened' : 'valveClosed', { device: devName }),
+				);
+			}
+			return;
+		}
+
+		this.log.error(
+			`Could not ${open ? 'open' : 'close'} the valve of ${devName}: ${describeCommandError(error)} Try again if the valve did not move.`,
+		);
+		if (this.config.notifyOnWarnings) {
+			const status = commandErrorStatus(error);
+			const reason = isCommandTimeout(error)
+				? getNotificationMessage(this, 'reason408')
+				: status
+					? `HTTP ${status}`
+					: error?.message || String(error);
+			const text = getNotificationMessage(this, open ? 'valveOpenFailed' : 'valveCloseFailed', {
+				device: devName,
+				reason,
+			});
+			raiseSystemNotification(this, 'deviceWarning', text);
+			await sendNotification(this, text);
 		}
 	}
 
@@ -1426,6 +1472,11 @@ class GroheSmarthome extends utils.Adapter {
 	/**
 	 * Re-read the command endpoint after a valve command to update the
 	 * valveOpen state immediately instead of waiting for the next poll.
+	 *
+	 * @param {string} applianceId - The appliance ID.
+	 * @param {string} locationId - The location ID.
+	 * @param {string} roomId - The room ID.
+	 * @returns {Promise<boolean|undefined>} The valve state reported by Grohe, undefined if unknown.
 	 */
 	async _readbackCommand(applianceId, locationId, roomId) {
 		try {
@@ -1434,10 +1485,12 @@ class GroheSmarthome extends utils.Adapter {
 				const valveOpen = cmd?.command?.valve_open;
 				await this._setBool(applianceId, 'valveOpen', 'Valve open', 'indicator', valveOpen);
 				this.log.debug(`Readback after command: valveOpen=${valveOpen} for ${applianceId}`);
+				return typeof valveOpen === 'boolean' ? valveOpen : undefined;
 			}
 		} catch (err) {
 			this.log.warn(`Readback command for ${applianceId} failed: ${err.message}`);
 		}
+		return undefined;
 	}
 
 	/* ================================================================== */
