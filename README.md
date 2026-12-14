@@ -45,6 +45,8 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 -->
 ### **WORK IN PROGRESS**
 * (patricknitsch) Alarms, warnings, appliances going offline / online and Grohe cloud connection errors are shown in the ioBroker notifications (bell in the admin, forwarded by notification-manager); can be switched off in the settings
+* (patricknitsch) HTTP 408 on a valve command is handled: the valve state is read back and the command counts as done if the valve moved; otherwise a clear error and a warning notification. Failed commands are logged with an explanation instead of `Request failed with status code …`
+* (patricknitsch) Valve and control events (category 3) are shown in the ioBroker notifications too, with severity info, and can be selected without a messaging provider
 * (patricknitsch) Grohe API requests use the built-in `fetch` of Node.js instead of axios (one dependency less). Behind a proxy, set `NODE_USE_ENV_PROXY=1` in addition to `HTTPS_PROXY` (Node.js 22.21+ / 24+); the adapter warns if it is missing
 
 ### 0.8.2 (2026-12-10)

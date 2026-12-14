@@ -182,17 +182,17 @@
         "zh-cn": "Grohe Smarthome"
       },
       "description": {
-        "en": "Alarms, warnings and connection state of your Grohe appliances",
-        "de": "Alarme, Warnungen und Verbindungsstatus deiner Grohe-Geräte",
-        "ru": "Тревоги, предупреждения и состояние подключения ваших устройств Grohe",
-        "pt": "Alarmes, avisos e estado de ligação dos seus aparelhos Grohe",
-        "nl": "Alarmen, waarschuwingen en verbindingsstatus van je Grohe-apparaten",
-        "fr": "Alarmes, avertissements et état de connexion de vos appareils Grohe",
-        "it": "Allarmi, avvisi e stato di connessione dei tuoi dispositivi Grohe",
-        "es": "Alarmas, advertencias y estado de conexión de tus dispositivos Grohe",
-        "pl": "Alarmy, ostrzeżenia i stan połączenia Twoich urządzeń Grohe",
-        "uk": "Тривоги, попередження та стан підключення ваших пристроїв Grohe",
-        "zh-cn": "您的 Grohe 设备的警报、警告和连接状态"
+        "en": "Alarms, warnings, connection state and control events of your Grohe appliances",
+        "de": "Alarme, Warnungen, Verbindungsstatus und Steuerungsereignisse deiner Grohe-Geräte",
+        "ru": "Тревоги, предупреждения, состояние подключения и события управления ваших устройств Grohe",
+        "pt": "Alarmes, avisos, estado de ligação e eventos de controlo dos seus aparelhos Grohe",
+        "nl": "Alarmen, waarschuwingen, verbindingsstatus en bedieningsgebeurtenissen van je Grohe-apparaten",
+        "fr": "Alarmes, avertissements, état de connexion et événements de commande de vos appareils Grohe",
+        "it": "Allarmi, avvisi, stato di connessione ed eventi di controllo dei tuoi dispositivi Grohe",
+        "es": "Alarmas, advertencias, estado de conexión y eventos de control de tus dispositivos Grohe",
+        "pl": "Alarmy, ostrzeżenia, stan połączenia i zdarzenia sterowania Twoich urządzeń Grohe",
+        "uk": "Тривоги, попередження, стан підключення та події керування ваших пристроїв Grohe",
+        "zh-cn": "您的 Grohe 设备的警报、警告、连接状态和控制事件"
       },
       "categories": [
         {
@@ -320,6 +320,38 @@
             "zh-cn": "无法轮询 Grohe 云（例如 HTTP 403），或轮询已恢复"
           },
           "severity": "notify",
+          "regex": [],
+          "limit": 10
+        },
+        {
+          "category": "deviceControl",
+          "name": {
+            "en": "Valve & control event",
+            "de": "Ventil- & Steuerungsereignis",
+            "ru": "Событие клапана и управления",
+            "pt": "Evento de válvula e controlo",
+            "nl": "Klep- en bedieningsgebeurtenis",
+            "fr": "Événement de vanne et de commande",
+            "it": "Evento valvola e controllo",
+            "es": "Evento de válvula y control",
+            "pl": "Zdarzenie zaworu i sterowania",
+            "uk": "Подія клапана та керування",
+            "zh-cn": "阀门和控制事件"
+          },
+          "description": {
+            "en": "The valve was opened or closed, or water was dispensed",
+            "de": "Das Ventil wurde geöffnet oder geschlossen oder Wasser wurde gezapft",
+            "ru": "Клапан был открыт или закрыт, или была выдана вода",
+            "pt": "A válvula foi aberta ou fechada, ou foi dispensada água",
+            "nl": "De klep is geopend of gesloten, of er is water getapt",
+            "fr": "La vanne a été ouverte ou fermée, ou de l'eau a été distribuée",
+            "it": "La valvola è stata aperta o chiusa, oppure è stata erogata acqua",
+            "es": "La válvula se abrió o cerró, o se dispensó agua",
+            "pl": "Zawór został otwarty lub zamknięty albo wydano wodę",
+            "uk": "Клапан було відкрито або закрито, або видано воду",
+            "zh-cn": "阀门已打开或关闭，或已出水"
+          },
+          "severity": "info",
           "regex": [],
           "limit": 10
         }

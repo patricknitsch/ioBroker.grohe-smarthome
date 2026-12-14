@@ -134,7 +134,7 @@
 					"type": "checkbox",
 					"label": "notifyOnControlLabel",
 					"default": false,
-					"hidden": "!data.notifyEnabled",
+					"hidden": "(!data.notifyEnabled && data.systemNotifyEnabled === false)",
 					"newLine": true,
 					"xs": 12,
 					"sm": 12,
