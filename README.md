@@ -45,6 +45,7 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 -->
 ### **WORK IN PROGRESS**
 * (patricknitsch) Alarms, warnings, appliances going offline / online and Grohe cloud connection errors are shown in the ioBroker notifications (bell in the admin, forwarded by notification-manager); can be switched off in the settings
+* (patricknitsch) Grohe API requests use the built-in `fetch` of Node.js instead of axios (one dependency less). Behind a proxy, set `NODE_USE_ENV_PROXY=1` in addition to `HTTPS_PROXY` (Node.js 22.21+ / 24+); the adapter warns if it is missing
 
 ### 0.8.2 (2026-12-10)
 * (patricknitsch) New state `status.unreachable` (role `indicator.maintenance.unreach`) for vis and iot, the inverse of `status.online` (refers to #148)

@@ -462,6 +462,7 @@ Der Fallback-Modus wird einmalig beim Start erkannt und für die gesamte Laufzei
 | HTTP 403 | Warnung geloggt; Hinweis, Grohe-Konto / App zu prüfen |
 | HTTP 404 bei `/pressuremeasurement` | Nur Debug-Log (kein Messwert bisher ist normal) |
 | HTTP 404 bei `/dashboard` | Wechsel in Fallback-Erkennung |
+| `HTTPS_PROXY` gesetzt ohne `NODE_USE_ENV_PROXY=1` | Einmalige Warnung: `fetch` von Node.js nutzt den Proxy nur mit `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ / 24+), sonst gehen die Anfragen direkt raus |
 
 ---
 
@@ -479,6 +480,7 @@ Der Fallback-Modus wird einmalig beim Start erkannt und für die gesamte Laufzei
 | `lib/groheClient.js` | Grohe-API-Client: authentifizierte Requests, Token-Erneuerung / Neuanmeldung bei 401 |
 | `lib/waterConsumptionTracker.js` | Gespeicherter Gesamtwasserverbrauch der Sense Guard |
 | `lib/auth.js` | OAuth / Keycloak-Login und Token-Refresh |
+| `lib/httpClient.js` | Kleiner HTTP-Client auf Basis des eingebauten `fetch` von Node.js |
 | `lib/notificationManager.js` | Versendet Push-Benachrichtigungen an konfigurierte Anbieter |
 | `lib/systemNotification.js` | Meldet Ereignisse an das ioBroker-Benachrichtigungssystem |
 | `lib/notificationMessages.js` | Lokalisierte Benachrichtigungsvorlagen und Grohe-Benachrichtigungstyp-Texte (11 Sprachen) |
