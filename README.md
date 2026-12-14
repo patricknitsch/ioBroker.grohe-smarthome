@@ -43,7 +43,7 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.9.0 (2026-12-14)
 * (patricknitsch) Alarms, warnings, appliances going offline / online and Grohe cloud connection errors are shown in the ioBroker notifications (bell in the admin, forwarded by notification-manager); can be switched off in the settings
 * (patricknitsch) HTTP 408 on a valve command is handled: the valve state is read back and the command counts as done if the valve moved; otherwise a clear error and a warning notification. Failed commands are logged with an explanation instead of `Request failed with status code …`
 * (patricknitsch) Valve and control events (category 3) are shown in the ioBroker notifications too, with severity info, and can be selected without a messaging provider
@@ -69,18 +69,6 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 * (patricknitsch) Store renewed refresh tokens during runtime
 * (patricknitsch) Sense Guard: total water consumption is stored persistently (`consumption.totalWaterConsumptionSync`) – the history is fetched only once in calendar-year chunks, afterwards only the recent months once per day
 * (patricknitsch) Sense Guard: total water consumption keeps its last value when the Grohe API fails
-
-### 0.7.1 (2026-10-09)
-* (patricknitsch) Add Node.js 26 in test-and-release.yml
-* (patricknitsch) Update Dependencies
-* (patricknitsch) Sense Guard: config updates (sprinkler, withdrawal limit) send only the changed keys via PUT – no more extra `/details` request before writing
-* (patricknitsch) Sense Guard: sprinkler and withdrawal limit states are updated from the API response after saving
-* (patricknitsch) Sense Guard: config is synced from the dashboard data on every poll instead of every 10th poll
-* (patricknitsch) Sense Guard: new state `controls.sprinkler.pending` shows unsaved sprinkler changes; unsaved changes are no longer overwritten by polling
-* (patricknitsch) Device Manager: show sprinkler save status (saved / unsaved changes)
-* (patricknitsch) Sense Guard: withdrawal limit is sent 3 s after the last change instead of on every keystroke
-* (patricknitsch) Sense Guard: fix withdrawal limit and sprinkler values being reset by outdated config from the API right after writing
-* (patricknitsch) Fix total water consumption using the UTC date instead of the local date (wrong day shortly after midnight)
 
 **Older entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).**
 
