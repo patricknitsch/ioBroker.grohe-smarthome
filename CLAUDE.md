@@ -9,6 +9,7 @@ Guidelines for working on **ioBroker.grohe-smarthome**, an ioBroker adapter for 
 | `main.js` | Adapter lifecycle (`onReady`, `onUnload`, `onStateChange`, `onMessage`), polling, state handling |
 | `lib/auth.js` | OIDC/Keycloak login and token refresh |
 | `lib/groheClient.js` | Grohe API client (authenticated requests, token renewal, endpoints) |
+| `lib/httpClient.js` | Small HTTP client on Node's built-in `fetch` with axios-like responses and errors (`err.response.status`) |
 | `lib/waterConsumptionTracker.js` | Persistent total water consumption of the Sense Guard |
 | `lib/device-manager.js` | Device Manager UI (`@iobroker/dm-utils`) |
 | `lib/dm-actions.js` | Functions of the Device Manager cards: one icon with its dialog / confirmation per function |
@@ -28,7 +29,7 @@ Guidelines for working on **ioBroker.grohe-smarthome**, an ioBroker adapter for 
 
 - **Modular:** keep `main.js` focused on the adapter lifecycle and wiring. New self-contained logic goes into its own module under `lib/`, e.g. API calls, calculations or state machines. Example: `lib/waterConsumptionTracker.js`.
 - **Testable modules:** inject dependencies instead of reaching into the adapter. Pass the logger, fetch functions, load/save callbacks and the clock (`today`) in, so the logic can be unit-tested without ioBroker or network.
-- **API access only through `GroheClient`.** Don't call axios directly from `main.js`.
+- **API access only through `GroheClient`.** It uses `lib/httpClient.js` (built-in `fetch`); don't add axios or call `fetch` directly from `main.js`.
 - **Timers:** use `this.setTimeout` / `this.clearTimeout` from the adapter, never the global ones. Clear them in `onUnload`.
 - **Dates:** use local dates (`_localDateStr`) for Grohe API date parameters, never `toISOString()`. Do date math on `YYYY-MM-DD` strings in UTC so DST can't shift a day.
 - **Error handling:**
