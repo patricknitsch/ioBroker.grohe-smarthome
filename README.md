@@ -43,7 +43,7 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.10.0 (2026-12-17)
 * (patricknitsch) The system health of admin shows what only the adapter knows: missing or rejected Grohe login, Grohe limiting the requests, polling stopped by the raw states mode and firmware updates of appliances (message `getHealth`, common.supportedMessages.health)
 * (patricknitsch) The objects tab of admin shows that the notifications use the Synology Chat state, also while the instance is stopped (message `getStateUsages`, common.supportedMessages.stateUsages and common.stateUsagesCollector)
 * (patricknitsch) Device Manager: every request of the Device Manager is handled once; before, it was handled twice, so an action (e.g. opening or closing the valve) could be sent twice
@@ -67,13 +67,6 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 * (patricknitsch) Web component `iob-grohe-device-card` (ioBroker web-components): Grohe Sense, Sense Guard and Blue as a card in the look of the Device Manager, with an Info tab and a Controls tab, usable in devices, vis-2, admin and other hosts
 * (patricknitsch) Web component: info button with general appliance information (IDs, notification details, consumption averages, pressure measurement, Blue maintenance and operating data)
 * (patricknitsch) Update Dependencies
-
-### 0.7.2 (2026-10-29)
-* (patricknitsch) Adapter no longer stays idle when the login fails on startup (e.g. no network at boot) – it retries with the regular backoff
-* (patricknitsch) Log in again with email/password when Grohe rejects the refresh token during runtime, instead of failing until a restart
-* (patricknitsch) Store renewed refresh tokens during runtime
-* (patricknitsch) Sense Guard: total water consumption is stored persistently (`consumption.totalWaterConsumptionSync`) – the history is fetched only once in calendar-year chunks, afterwards only the recent months once per day
-* (patricknitsch) Sense Guard: total water consumption keeps its last value when the Grohe API fails
 
 **Older entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).**
 
