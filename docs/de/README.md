@@ -180,8 +180,41 @@ liest nur.
 sendTo('grohe-smarthome.0', 'help', {}, response => log(response.help));
 ```
 
-Die Antwort enthält den Text `help` und die Liste `commands` mit `{ command: 'help', write: false }`. Gesteuert werden
-die Geräte über ihre beschreibbaren `controls.*`-States mit `ack: false`.
+Die Antwort enthält den Text `help` und die Liste `commands` (`help`, `getHealth`, `getStateUsages` und `getDevices`,
+alle mit `write: false`). Gesteuert werden die Geräte über ihre beschreibbaren `controls.*`-States mit `ack: false`.
+
+## Systemzustand von Admin
+
+Der Adapter beantwortet die Nachricht `getHealth` (`common.supportedMessages.health`). Admin fragt sie bei seiner
+gründlichen Prüfung und zeigt die Befunde auf der Seite „System health“ (Mio); einen Fehler meldet er zusätzlich als
+ioBroker-Benachrichtigung. Die Antwort enthält nur, was Admin nicht selbst sieht, und entsteht aus dem, was der Adapter
+schon weiß, ohne Anfrage an Grohe. Eine verlorene Cloud-Verbindung (`info.connection`) und Geräte offline
+(`status.online`) meldet Admin selbst.
+
+| Prüfung | Schwere | Bereich | Wann |
+|---|---|---|---|
+| `credentialsMissing` | Fehler | Konfiguration | Weder E-Mail / Passwort noch ein gespeicherter Refresh-Token: Der Adapter liest nichts |
+| `loginRejected` | Fehler | Betrieb | Grohe lehnt E-Mail-Adresse oder Passwort ab |
+| `rateLimited` | Warnung | Betrieb | Die letzte Abfrage scheiterte mit HTTP 403 / 429; der Adapter fragt seltener ab (siehe [Backoff](#exponentieller-backoff)) |
+| `rawStatesStopped` | Warnung | Konfiguration | Der Rohdaten-Modus hat die Abfrage nach 3 Abfragen angehalten |
+| `updateAvailable` | Hinweis | Geräte | Ein Gerät meldet ein Firmware-Update (ein Befund je Gerät) |
+
+Ein Befund verschwindet, sobald der Zustand vorbei ist, z. B. nach der nächsten erfolgreichen Abfrage.
+
+```javascript
+sendTo('grohe-smarthome.0', 'getHealth', { lang: 'de' }, findings => log(JSON.stringify(findings)));
+```
+
+## Wo States verwendet werden
+
+Der Adapter beantwortet die Nachricht `getStateUsages` (`common.supportedMessages.stateUsages`). Admin zeigt die Antwort
+im Objekte-Tab („Verwendung“, Warnung vor dem Löschen). Der einzige fremde State der Einstellungen ist der
+`message`-State der Synology-Chat-Instanz, in den die Benachrichtigungen geschrieben werden
+(`<instanz>.<kanal>.message`, Zugriff `write`). Solange die Benachrichtigungen aus sind, ist die Verwendung als
+inaktiv markiert.
+
+Läuft die Instanz nicht, antwortet der js-controller (ab 8.0.1) dasselbe aus den Einstellungen mit dem Collector
+`lib/stateUsagesCollector.js` (`common.stateUsagesCollector`).
 
 ---
 
@@ -478,6 +511,8 @@ Der Fallback-Modus wird einmalig beim Start erkannt und für die gesamte Laufzei
 | `lib/dm-actions.js` | Funktionen der Device-Manager-Karten: ein Icon und Dialog je Funktion |
 | `lib/web-components.js` | Backend der Web-Komponente: Geräteliste für ihre Einstellungen (`getDevices`) |
 | `lib/help.js` | Antwort auf die Nachricht `help` für Agenten (MCP, pi-agent `adapter_help`) |
+| `lib/health.js` | Antwort auf die Nachricht `getHealth` für den Systemzustand von Admin |
+| `lib/stateUsages.js`, `lib/stateUsagesCollector.js` | Antwort auf die Nachricht `getStateUsages` (laufende Instanz und Collector) |
 | `src-webcomponents/` | Quelle der Web-Komponente (Browser-ESM); `npm run build` bündelt sie nach `admin/webcomponents/` |
 | `admin/webcomponents/` | Manifest der Web-Komponente (handgeschrieben), Icon und gebautes Modul |
 | `lib/groheClient.js` | Grohe-API-Client: authentifizierte Requests, Token-Erneuerung / Neuanmeldung bei 401 |

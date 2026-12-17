@@ -152,8 +152,11 @@
     ],
     "supportedMessages": {
       "deviceManager": true,
-      "help": true
+      "help": true,
+      "health": true,
+      "stateUsages": true
     },
+    "stateUsagesCollector": "lib/stateUsagesCollector.js",
     "dependencies": [
       {
         "js-controller": ">=6.0.11"

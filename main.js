@@ -7,6 +7,8 @@ const { WaterConsumptionTracker, addDays } = require('./lib/waterConsumptionTrac
 const { GroheDeviceManagement } = require('./lib/device-manager');
 const { sendNotification } = require('./lib/notificationManager');
 const { raiseSystemNotification } = require('./lib/systemNotification');
+const health = require('./lib/health');
+const stateUsages = require('./lib/stateUsages');
 const {
 	commandErrorStatus,
 	isCommandTimeout,
@@ -103,6 +105,14 @@ class GroheSmarthome extends utils.Adapter {
 		 */
 		this._deviceOnlineState = new Map();
 
+		/**
+		 * What the answer to getHealth reports (lib/health.js): conditions, set and reset by the
+		 * login and the polling. Maps applianceId -> true while the appliance reports a firmware update.
+		 *
+		 */
+		this._health = { credentialsMissing: false, loginRejected: false, rateLimited: 0, rawStatesStopped: false };
+		this._updateAvailable = new Map();
+
 		/** ioBroker system language, read at startup from system.config */
 		this.systemLanguage = 'en';
 
@@ -151,6 +161,7 @@ class GroheSmarthome extends utils.Adapter {
 		const savedRefresh = await this._readRefreshToken();
 		if (!savedRefresh && (!email || !password)) {
 			this.log.error('Please set email and password in the adapter settings.');
+			this._health.credentialsMissing = true;
 			return;
 		}
 
@@ -221,7 +232,17 @@ class GroheSmarthome extends utils.Adapter {
 			throw new Error('Client not initialized');
 		}
 		this.log.info('Starting login with username/password...');
-		const tokens = await this.client.login(email, password);
+		let tokens;
+		try {
+			tokens = await this.client.login(email, password);
+		} catch (err) {
+			// only a rejection of the credentials, not a network or server error
+			if (/Invalid credentials/.test(err?.message || '')) {
+				this._health.loginRejected = true;
+			}
+			throw err;
+		}
+		this._health.loginRejected = false;
 		await this._persistRefreshToken(tokens.refresh_token);
 	}
 
@@ -288,6 +309,7 @@ class GroheSmarthome extends utils.Adapter {
 				this.log.warn(
 					'Raw states mode: stopping after 3 polls. Disable "raw states" and restart the adapter for normal operation.',
 				);
+				this._health.rawStatesStopped = true;
 				if (this.pollTimer) {
 					this.clearTimeout(this.pollTimer);
 					this.pollTimer = null;
@@ -296,6 +318,8 @@ class GroheSmarthome extends utils.Adapter {
 			}
 
 			await this.setState('info.connection', { val: true, ack: true });
+			this._health.rateLimited = 0;
+			this._health.loginRejected = false;
 
 			// Successful poll – reset backoff to configured interval
 			if (this.consecutiveErrors > 0) {
@@ -379,6 +403,7 @@ class GroheSmarthome extends utils.Adapter {
 			});
 
 			const httpStatus = err?.response?.status;
+			this._health.rateLimited = httpStatus === 403 || httpStatus === 429 ? httpStatus : 0;
 			const reason =
 				httpStatus === 403
 					? 'HTTP 403 (Forbidden). This may be caused by too frequent polling or the Grohe app/account may need checking'
@@ -1086,6 +1111,9 @@ class GroheSmarthome extends utils.Adapter {
 				'indicator',
 				status.update_available,
 			);
+			if (status.update_available !== undefined && status.update_available !== null) {
+				this._updateAvailable.set(id, Boolean(status.update_available));
+			}
 
 			if (status.wifi_quality !== undefined) {
 				await this._setNum(`${id}.status`, 'wifiQuality', 'WiFi quality', '', 'value', status.wifi_quality);
@@ -1770,6 +1798,21 @@ class GroheSmarthome extends utils.Adapter {
 		await this.subscribeStatesAsync(sid);
 	}
 
+	/**
+	 * The status for the answer to getHealth, with the names of the appliances that have an update.
+	 *
+	 * @returns {Parameters<typeof health.collectHealth>[0]} status
+	 */
+	_healthStatus() {
+		const updatesAvailable = [];
+		for (const [id, available] of this._updateAvailable) {
+			if (available && this.devices?.has(id)) {
+				updatesAvailable.push(this.devices.get(id)?.name || id);
+			}
+		}
+		return { ...this._health, updatesAvailable };
+	}
+
 	/* ================================================================== */
 	/*  Device Management messages                                        */
 	/* ================================================================== */
@@ -1779,6 +1822,25 @@ class GroheSmarthome extends utils.Adapter {
 			// description of the instance for agents (common.supportedMessages.help, e.g. pi-agent adapter_help)
 			if (obj.callback) {
 				this.sendTo(obj.from, obj.command, getAdapterHelp(this.namespace, this.config), obj.callback);
+			}
+			return;
+		}
+		if (obj?.command === health.COMMAND) {
+			// system health of admin (common.supportedMessages.health): conditions only the adapter knows
+			if (obj.callback) {
+				this.sendTo(obj.from, obj.command, health.collectHealth(this._healthStatus()), obj.callback);
+			}
+			return;
+		}
+		if (obj?.command === stateUsages.COMMAND) {
+			// objects tab "Used in" of admin (common.supportedMessages.stateUsages)
+			if (obj.callback) {
+				this.sendTo(
+					obj.from,
+					obj.command,
+					stateUsages.collectStateUsages(this.namespace, this.config, obj.message),
+					obj.callback,
+				);
 			}
 			return;
 		}
