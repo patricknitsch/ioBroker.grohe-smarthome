@@ -1854,6 +1854,13 @@ class GroheSmarthome extends utils.Adapter {
 				.then(options => obj.callback && this.sendTo(obj.from, obj.command, options, obj.callback));
 			return;
 		}
+		if (!String(obj?.command || '').startsWith('dm:')) {
+			// every message with a callback gets an answer, also an unknown command (adapterhelp.md)
+			if (obj?.callback) {
+				this.sendTo(obj.from, obj.command, { error: `Unknown command: ${obj.command}` }, obj.callback);
+			}
+			return;
+		}
 		if (this.deviceManagement) {
 			this.deviceManagement.handleAdapterMessage(obj);
 		}
