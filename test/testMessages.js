@@ -3,6 +3,7 @@
 const { expect } = require('chai');
 const fs = require('node:fs');
 const path = require('node:path');
+const { EventEmitter } = require('node:events');
 
 /**
  * Loads main.js with a minimal stand-in for @iobroker/adapter-core, so the messages can be tested
@@ -12,13 +13,14 @@ function loadAdapter() {
 	const corePath = require.resolve('@iobroker/adapter-core');
 	const mainPath = require.resolve('../main');
 	const saved = require.cache[corePath];
-	class Adapter {
+	// an EventEmitter like the real adapter, so every 'message' listener is registered and called
+	class Adapter extends EventEmitter {
 		constructor() {
+			super();
 			this.config = {};
 			this.namespace = 'grohe-smarthome.0';
 			this.log = { debug() {}, info() {}, warn() {}, error() {} };
 		}
-		on() {}
 	}
 	require.cache[corePath] = /** @type {any} */ ({
 		id: corePath,
@@ -86,10 +88,15 @@ describe('main – messages', () => {
 
 	it('answers an unknown command with an error and leaves dm:* to the Device Manager', () => {
 		expect(ask('noSuchCommand')).to.deep.equal({ error: 'Unknown command: noSuchCommand' });
-		const forwarded = [];
-		adapter.deviceManagement = { handleAdapterMessage: obj => forwarded.push(obj.command) };
 		expect(ask('dm:instanceInfo')).to.equal(undefined);
-		expect(forwarded).to.deep.equal(['dm:instanceInfo']);
+	});
+
+	it('answers a Device Manager message exactly once', async () => {
+		// as js-controller delivers it: to every 'message' listener of the adapter
+		adapter.emit('message', { command: 'dm:instanceInfo', message: {}, from: 'admin', callback: { id: 1 } });
+		await new Promise(resolve => setTimeout(resolve, 50));
+		expect(answers).to.have.length(1);
+		expect(answers[0]).to.have.property('apiVersion');
 	});
 
 	it('lists every command of onMessage in help', () => {
