@@ -19,6 +19,8 @@ Guidelines for working on **ioBroker.grohe-smarthome**, an ioBroker adapter for 
 | `lib/apiDump.js` | Raw API structure dump for diagnostics |
 | `lib/web-components.js` | Backend of the web component: appliance list for its settings (`getDevices`) |
 | `lib/help.js` | Answer to the message `help` for agents (MCP, pi-agent `adapter_help`) |
+| `lib/health.js` | Answer to the message `getHealth` (admin system health): conditions only the adapter knows, from `this._health` in `main.js` |
+| `lib/stateUsages.js`, `lib/stateUsagesCollector.js` | Answer to `getStateUsages` (admin objects tab "Used in") and the collector js-controller starts while the instance is stopped (`common.stateUsagesCollector`) |
 | `src-webcomponents/` | Web component source (browser ESM); `npm run build` bundles it into `admin/webcomponents/` – commit the built bundle. `common.webComponents` lists plain manifest paths: devices 4.4 ignores the object short form, so don't run `iob-web-components sync-io-package` |
 | `admin/webcomponents/*` | Web component manifest (hand-written), icon and built module |
 | `admin/jsonConfig.json`, `admin/i18n/*.json` | Admin UI and its translations |

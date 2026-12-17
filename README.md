@@ -43,6 +43,11 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (patricknitsch) The system health of admin shows what only the adapter knows: missing or rejected Grohe login, Grohe limiting the requests, polling stopped by the raw states mode and firmware updates of appliances (message `getHealth`, common.supportedMessages.health)
+* (patricknitsch) The objects tab of admin shows that the notifications use the Synology Chat state, also while the instance is stopped (message `getStateUsages`, common.supportedMessages.stateUsages and common.stateUsagesCollector)
+* (patricknitsch) Device Manager: every request of the Device Manager is handled once; before, it was handled twice, so an action (e.g. opening or closing the valve) could be sent twice
+
 ### 0.9.0 (2026-12-14)
 * (patricknitsch) Alarms, warnings, appliances going offline / online and Grohe cloud connection errors are shown in the ioBroker notifications (bell in the admin, forwarded by notification-manager); can be switched off in the settings
 * (patricknitsch) HTTP 408 on a valve command is handled: the valve state is read back and the command counts as done if the valve moved; otherwise a clear error and a warning notification. Failed commands are logged with an explanation instead of `Request failed with status code …`
