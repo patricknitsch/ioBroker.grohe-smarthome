@@ -495,7 +495,7 @@ Fallback mode is detected once on startup and maintained for the lifetime of the
 | HTTP 404 on `/dashboard` | Switches to fallback discovery |
 | HTTP 408 on a valve command | The appliance did not confirm in time. The adapter reads the valve state back: if it shows the requested state, only a warning is logged and the command counts as done; otherwise an error is logged and, with category 2, a warning notification is sent. The button is reset in both cases |
 | Failed command (HTTP 408, 403/429, 5xx, timeout) | Logged with an explanation and what to do instead of the raw `Request failed with status code …` |
-| `HTTPS_PROXY` set without `NODE_USE_ENV_PROXY=1` | Warning logged once: Node.js `fetch` uses the proxy only with `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ / 24+), otherwise requests go out directly |
+| No connection behind a proxy | Node.js `fetch` uses `HTTPS_PROXY` only together with `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ / 24+), e.g. in the environment of the ioBroker service; otherwise requests go out directly |
 
 ---
 
