@@ -43,6 +43,9 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (patricknitsch) The adapter no longer reads `process.env` (repository checker E5049, compact mode): the one-time warning about `HTTPS_PROXY` without `NODE_USE_ENV_PROXY=1` is removed; the proxy hint stays in the documentation
+
 ### 0.10.0 (2026-12-17)
 * (patricknitsch) The system health of admin shows what only the adapter knows: missing or rejected Grohe login, Grohe limiting the requests, polling stopped by the raw states mode and firmware updates of appliances (message `getHealth`, common.supportedMessages.health)
 * (patricknitsch) The objects tab of admin shows that the notifications use the Synology Chat state, also while the instance is stopped (message `getStateUsages`, common.supportedMessages.stateUsages and common.stateUsagesCollector)

@@ -498,7 +498,7 @@ Der Fallback-Modus wird einmalig beim Start erkannt und für die gesamte Laufzei
 | HTTP 404 bei `/dashboard` | Wechsel in Fallback-Erkennung |
 | HTTP 408 bei einem Ventilbefehl | Das Gerät hat nicht rechtzeitig bestätigt. Der Adapter liest den Ventilzustand zurück: Zeigt er den gewünschten Zustand, wird nur eine Warnung geloggt und der Befehl gilt als ausgeführt; sonst wird ein Fehler geloggt und mit Kategorie 2 eine Warnung gemeldet. Der Button wird in beiden Fällen zurückgesetzt |
 | Fehlgeschlagener Befehl (HTTP 408, 403/429, 5xx, Timeout) | Wird mit Erklärung und Handlungshinweis geloggt statt mit dem rohen `Request failed with status code …` |
-| `HTTPS_PROXY` gesetzt ohne `NODE_USE_ENV_PROXY=1` | Einmalige Warnung: `fetch` von Node.js nutzt den Proxy nur mit `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ / 24+), sonst gehen die Anfragen direkt raus |
+| Keine Verbindung hinter einem Proxy | `fetch` von Node.js nutzt `HTTPS_PROXY` nur zusammen mit `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ / 24+), z. B. in der Umgebung des ioBroker-Dienstes; sonst gehen die Anfragen direkt raus |
 
 ---
 
