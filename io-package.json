@@ -159,12 +159,12 @@
     "stateUsagesCollector": "lib/stateUsagesCollector.js",
     "dependencies": [
       {
-        "js-controller": ">=7.0.7"
+        "js-controller": ">=8.0.2"
       }
     ],
     "globalDependencies": [
       {
-        "admin": ">=7.8.23"
+        "admin": ">=8.4.0"
       }
     ]
   },
