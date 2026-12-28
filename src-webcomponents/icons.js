@@ -46,10 +46,10 @@ export const PATHS = {
  * SVG markup of an icon.
  *
  * @param {IconName} name icon name
- * @param {keyof COLORS | string} [color] colour token or CSS colour; the current text colour if missing
+ * @param {keyof typeof COLORS | string} [color] colour token or CSS colour; the current text colour if missing
  * @returns {string} SVG markup
  */
 export function svg(name, color = 'currentColor') {
-	const fill = COLORS[/** @type {keyof COLORS} */ (color)] || color;
+	const fill = COLORS[/** @type {keyof typeof COLORS} */ (color)] || color;
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="${fill}" d="${PATHS[name]}"/></svg>`;
 }

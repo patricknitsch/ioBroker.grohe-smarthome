@@ -297,6 +297,9 @@ class GroheSmarthome extends utils.Adapter {
 				this._apiDumpScheduled = true;
 				this.log.info('Raw states enabled – scheduling API structure dump in 30 seconds');
 				this.setTimeout(async () => {
+					if (!this.client) {
+						return;
+					}
 					try {
 						await dumpApiStructure(this.client, this.log);
 					} catch (err) {
@@ -449,6 +452,7 @@ class GroheSmarthome extends utils.Adapter {
 		this.devices.set(id, { locationId, roomId, applianceId: id, type, name });
 
 		// Fetch status only every 5th poll (online/wifi/update change slowly)
+		/** @type {Record<string, any> | null} */
 		let status = null;
 		if (flags.fetchStatus && this.client) {
 			try {
@@ -757,7 +761,7 @@ class GroheSmarthome extends utils.Adapter {
 	 * Sprinkler fields with unsaved local changes (`pending`) are kept unless `overwritePending` is set.
 	 *
 	 * @param {string} id - Appliance ID
-	 * @param {object} cfg - `config` object from the API
+	 * @param {Record<string, any>} cfg - `config` object from the API
 	 * @param {boolean} overwritePending - Overwrite unsaved sprinkler changes
 	 */
 	async _applySenseGuardConfig(id, cfg, overwritePending) {
@@ -798,7 +802,7 @@ class GroheSmarthome extends utils.Adapter {
 	 * by the API (dashboard cache, poll running in parallel to the PUT) don't reset them.
 	 *
 	 * @param {string} id - Appliance ID
-	 * @param {object} fields - Written config keys
+	 * @param {Record<string, any>} fields - Written config keys
 	 */
 	_rememberConfigWrite(id, fields) {
 		const writes = this.configWrites.get(id) || {};
@@ -815,7 +819,7 @@ class GroheSmarthome extends utils.Adapter {
 	 * Once the API confirms the written value (or the grace time is over) the protection ends.
 	 *
 	 * @param {string} id - Appliance ID
-	 * @param {object} cfg - `config` object from the API
+	 * @param {Record<string, any>} cfg - `config` object from the API
 	 * @param {string} key - Config key
 	 * @returns {boolean} True if the value can be applied
 	 */
