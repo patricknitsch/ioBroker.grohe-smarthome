@@ -66,6 +66,7 @@ npm test          # unit tests (*.test.js) + package tests
 - `npm run check` (tsc) currently reports errors in the test files only, because the mocha types are missing. It must not report **new** errors in `main.js` or `lib/`.
 - Every new module or bug fix gets unit tests. Put them next to the code as `lib/<module>.test.js` (mocha + chai). See `lib/groheClient.test.js` and `lib/waterConsumptionTracker.test.js`.
 - Tests must not use the network or real credentials. Mock `client.request`, `client.http` or the injected callbacks.
+- CI runs the unit tests through the script `test:unit` (the name the ioBroker test action looks for; it calls `test:js`). Don't remove it: the action skips missing scripts silently.
 - Integration tests (`npm run test:integration`) run in CI on Node 22/24/26 for Linux, Windows and macOS.
 
 ### Definition of done

@@ -1,0 +1,2 @@
+# The unit tests compare the built bundle byte for byte, so Windows must not convert its line endings
+admin/webcomponents/*.js text eol=lf
