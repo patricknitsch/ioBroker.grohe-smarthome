@@ -46,6 +46,7 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 ### **WORK IN PROGRESS**
 * (patricknitsch) js-controller 8.0.2 and admin 8.4.0 or newer are required, so that all functions work (system health, "Used in", help for AI agents)
 * (patricknitsch) The development tools were updated (TypeScript 7), no change for users
+* (patricknitsch) The missing channel `auth` above the state `auth.refreshToken` is created, so the system health of admin no longer reports it
 
 ### 0.10.1 (2026-12-18)
 * (patricknitsch) The adapter no longer reads `process.env` (repository checker E5049, compact mode): the one-time warning about `HTTPS_PROXY` without `NODE_USE_ENV_PROXY=1` is removed; the proxy hint stays in the documentation

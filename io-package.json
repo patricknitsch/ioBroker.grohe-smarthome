@@ -404,6 +404,14 @@
   "objects": [],
   "instanceObjects": [
     {
+      "_id": "auth",
+      "type": "channel",
+      "common": {
+        "name": "Authentication"
+      },
+      "native": {}
+    },
+    {
       "_id": "info",
       "type": "channel",
       "common": {
