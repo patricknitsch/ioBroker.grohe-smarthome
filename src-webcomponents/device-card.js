@@ -587,7 +587,7 @@ class GroheDeviceCard extends IobWebComponent {
 			return [];
 		}
 		const type = typeOf(this.objects?.[base]);
-		const states = [...COMMON_STATES, ...(TYPE_STATES[/** @type {keyof TYPE_STATES} */ (type)] || [])];
+		const states = [...COMMON_STATES, ...(TYPE_STATES[/** @type {keyof typeof TYPE_STATES} */ (type)] || [])];
 		return states.map(s => `${base}.${s}`);
 	}
 
@@ -682,7 +682,7 @@ class GroheDeviceCard extends IobWebComponent {
 			return;
 		}
 		const type = this.#type;
-		const typeInfo = TYPES[/** @type {keyof TYPES} */ (type)];
+		const typeInfo = TYPES[/** @type {keyof typeof TYPES} */ (type)];
 		const online = this.#val('status.online') !== false;
 		const name = base ? this.text(this.objects[base]?.common?.name) || base : 'Sense Guard';
 		const icon = new URL(`../${typeInfo?.icon || 'grohe-smarthome.png'}`, import.meta.url).href;
@@ -878,7 +878,7 @@ class GroheDeviceCard extends IobWebComponent {
 				if (i === 0) {
 					rows.unshift({
 						label: T.type,
-						value: this.text(TYPES[/** @type {keyof TYPES} */ (type)]?.label || T.device),
+						value: this.text(TYPES[/** @type {keyof typeof TYPES} */ (type)]?.label || T.device),
 					});
 				}
 				// as in the Device Manager: points bold, their details small and dimmed; a point and its details
@@ -911,8 +911,9 @@ class GroheDeviceCard extends IobWebComponent {
 		for (const [name, value] of Object.entries(getThemeCssVariables(this.theme))) {
 			element.style.setProperty(name, value);
 		}
-		element.attachShadow({ mode: 'open' }).innerHTML =
-			`<style>${INFO_STYLE}</style>${html || `<div class="empty">${esc(this.text(T.noInfo))}</div>`}`;
+		element.attachShadow({
+			mode: 'open',
+		}).innerHTML = `<style>${INFO_STYLE}</style>${html || `<div class="empty">${esc(this.text(T.noInfo))}</div>`}`;
 		const name = this.text(this.objects[base]?.common?.name) || applianceId;
 		await this.openDialog({ title: name, element, width: 560 });
 	}
@@ -1202,7 +1203,7 @@ class GroheDeviceCard extends IobWebComponent {
 			const n = num(result[key]);
 			if (n !== null) {
 				values[`controls.sprinkler.${key}`] = Math.min(
-					limits[/** @type {keyof limits} */ (key)],
+					limits[/** @type {keyof typeof limits} */ (key)],
 					Math.max(0, Math.round(n)),
 				);
 			}

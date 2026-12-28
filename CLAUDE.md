@@ -59,11 +59,13 @@ Guidelines for working on **ioBroker.grohe-smarthome**, an ioBroker adapter for 
 Run all of these before every commit or push. They must pass:
 
 ```bash
-npm run lint      # ESLint + Prettier (must be clean; `npx eslint --fix <file>` for formatting)
+npm run lint      # Oxlint + Oxfmt (must be free of errors; `npm run format` for formatting)
 npm test          # unit tests (*.test.js) + package tests
 ```
 
-- `npm run check` (tsc) currently reports errors in the test files only, because the mocha types are missing. It must not report **new** errors in `main.js` or `lib/`.
+- `npm run check` (tsc) covers the code, the tests and the web component and must report no errors.
+- Oxlint, Oxfmt and TypeScript 7 come with `@iobroker/ox-config` (configs: `oxlint.config.mts`, `oxfmt.config.mts`). Don't add `typescript`, ESLint or Prettier as own dependencies.
+- TypeScript 7 reads JSDoc strictly: `{object}` has no properties (use the real type, e.g. `ioBroker.Adapter`), a constant needs `typeof` (`keyof typeof PATHS`), a class from `require` needs `InstanceType<typeof GroheDeviceActions>`.
 - Every new module or bug fix gets unit tests. Put them next to the code as `lib/<module>.test.js` (mocha + chai). See `lib/groheClient.test.js` and `lib/waterConsumptionTracker.test.js`.
 - Tests must not use the network or real credentials. Mock `client.request`, `client.http` or the injected callbacks.
 - CI runs the unit tests through the script `test:unit` (the name the ioBroker test action looks for; it calls `test:js`). Don't remove it: the action skips missing scripts silently.
@@ -149,7 +151,7 @@ ioBroker changes faster than your training data: where this file contradicts wha
 
 - Keep dependencies few and maintained, prefer Node.js built-ins. Runtime packages go into `dependencies`, everything else into `devDependencies`.
 - Add packages with `npm install <package>` so `package-lock.json` stays in sync, and commit both files.
-- Do not upgrade major versions of `@iobroker/*` packages, TypeScript or ESLint as a side effect of another task.
+- Do not upgrade major versions of `@iobroker/*` packages, TypeScript or Oxlint / Oxfmt as a side effect of another task.
 
 ### README
 
@@ -158,7 +160,7 @@ ioBroker changes faster than your training data: where this file contradicts wha
 
 ### Typical mistakes of AI agents in ioBroker adapters
 
-- Writing `io-package.json`, the CI workflow or the ESLint configuration from memory instead of keeping the existing files.
+- Writing `io-package.json`, the CI workflow or the Oxlint configuration from memory instead of keeping the existing files.
 - `role: 'state'` everywhere, states without `type`, `read` or `write`, states created below other states, missing parent objects.
 - Ignoring `ack`, or writing commands with `ack: true`.
 - `setObject()` on every start, which deletes the user's settings of the object.
