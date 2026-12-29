@@ -25,7 +25,9 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
 
   // ── Sensor setters (called from sensor.py / binary_sensor.py) ────────────
   void set_valve_open(binary_sensor::BinarySensor *s)   { valve_open_ = s; }
-  void set_pressure_test(binary_sensor::BinarySensor *s) { pressure_test_ = s; }
+  void set_pressure(sensor::Sensor *s)         { pressure_ = s; }
+  void set_temperature(sensor::Sensor *s)      { temperature_ = s; }
+  void set_withdrawal_limit(sensor::Sensor *s) { withdrawal_limit_ = s; }
 
   void set_sprinkler_monday(binary_sensor::BinarySensor *s)    { sprinkler_days_[0] = s; }
   void set_sprinkler_tuesday(binary_sensor::BinarySensor *s)   { sprinkler_days_[1] = s; }
@@ -78,7 +80,9 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
 
   // ── Sensors ─────────────────────────────────────────────────────────────
   binary_sensor::BinarySensor *valve_open_{nullptr};
-  binary_sensor::BinarySensor *pressure_test_{nullptr};
+  sensor::Sensor *pressure_{nullptr};
+  sensor::Sensor *temperature_{nullptr};
+  sensor::Sensor *withdrawal_limit_{nullptr};
   binary_sensor::BinarySensor *sprinkler_days_[7]{};
   sensor::Sensor *sprinkler_start_{nullptr};
   sensor::Sensor *sprinkler_stop_{nullptr};
@@ -91,6 +95,7 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
   // ── Internal helpers ─────────────────────────────────────────────────────
   void process_frame_(const std::vector<uint8_t> &raw);
   void handle_info_(const GroheFrame &f);
+  void handle_measurement_(const GroheFrame &f);
   void handle_status_(const GroheFrame &f);
   void handle_config_(const GroheFrame &f);
   void send_valve_(bool open);

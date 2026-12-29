@@ -5,7 +5,6 @@ from esphome.const import CONF_ID
 from . import grohe_ns, GroheSenseGuard, CONF_GROHE_ID
 
 CONF_VALVE_OPEN     = "valve_open"
-CONF_PRESSURE_TEST  = "pressure_test"
 CONF_SPRINKLER_MON  = "sprinkler_monday"
 CONF_SPRINKLER_TUE  = "sprinkler_tuesday"
 CONF_SPRINKLER_WED  = "sprinkler_wednesday"
@@ -18,7 +17,6 @@ CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(CONF_GROHE_ID): cv.use_id(GroheSenseGuard),
         cv.Optional(CONF_VALVE_OPEN):    binary_sensor.binary_sensor_schema(),
-        cv.Optional(CONF_PRESSURE_TEST): binary_sensor.binary_sensor_schema(),
         cv.Optional(CONF_SPRINKLER_MON): binary_sensor.binary_sensor_schema(),
         cv.Optional(CONF_SPRINKLER_TUE): binary_sensor.binary_sensor_schema(),
         cv.Optional(CONF_SPRINKLER_WED): binary_sensor.binary_sensor_schema(),
@@ -31,7 +29,6 @@ CONFIG_SCHEMA = cv.Schema(
 
 _SETTERS = {
     CONF_VALVE_OPEN:    "set_valve_open",
-    CONF_PRESSURE_TEST: "set_pressure_test",
     CONF_SPRINKLER_MON: "set_sprinkler_monday",
     CONF_SPRINKLER_TUE: "set_sprinkler_tuesday",
     CONF_SPRINKLER_WED: "set_sprinkler_wednesday",

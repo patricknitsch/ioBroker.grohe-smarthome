@@ -16,6 +16,7 @@ static const uint8_t GROHE_CTRL        = 0x1F;
 
 // Message types
 static const uint8_t MSG_INFO          = 0x01;
+static const uint8_t MSG_NETWORK       = 0x02;
 static const uint8_t MSG_WATER_DATA    = 0x03;
 static const uint8_t MSG_CONFIG        = 0x04;
 static const uint8_t MSG_STATUS        = 0x05;
@@ -33,10 +34,15 @@ static const uint8_t PAY_SEQ           = 2;  // sequence number
 static const uint8_t PAY_ORIGIN        = 5;  // 01 00 = sent by the WiFi module, 00 07 = sent by the MCU
 static const uint8_t PAY_CONTENT       = 7;  // from here on, a report repeats the command which caused it
 
+// Measurement (MSG_INFO with FLAG_REPORT) payload offsets, all uint16 BE
+static const uint8_t MEAS_PRESSURE     = 23; // 0.1 bar
+static const uint8_t MEAS_TEMPERATURE  = 25; // 0.1 °C
+static const uint8_t MEAS_SIZE         = 27;
+
 // Status packet (MSG_STATUS) payload offsets
-static const uint8_t STATUS_PRESSURE_TEST = 3;  // 0x08 = pressure test running
 static const uint8_t STATUS_VALVE_STATE   = 7;  // 0x01 = open, 0x00 = closed
-static const uint8_t STATUS_COUNTER       = 12; // incremented by the WiFi module with every command
+static const uint8_t STATUS_COUNTER       = 12; // counts 0..4 with the commands of the app
+static const uint8_t STATUS_COUNTER_MOD   = 5;
 static const uint8_t STATUS_SIZE          = 16;
 
 // Config packet (MSG_CONFIG) payload offsets
@@ -44,6 +50,7 @@ static const uint8_t CFG_TIMESTAMP    = 11; // uint32 LE, Unix timestamp
 static const uint8_t CFG_FLOW_LIMIT   = 15; // uint16 LE, l/h * 10
 static const uint8_t CFG_PRESS_MAX    = 19; // uint16 LE, mbar
 static const uint8_t CFG_TIME_LIMIT   = 23; // uint16 LE, minutes
+static const uint8_t CFG_WITHDRAWAL_LIMIT = 71; // uint16 BE, litres
 static const uint8_t CFG_SPRINKLER_START = 73; // uint16 BE, minutes from midnight
 static const uint8_t CFG_SPRINKLER_STOP  = 75; // uint16 BE, minutes from midnight
 static const uint8_t CFG_SPRINKLER_MON  = 77;
@@ -53,6 +60,10 @@ static const uint8_t CFG_SPRINKLER_THU  = 80;
 static const uint8_t CFG_SPRINKLER_FRI  = 81;
 static const uint8_t CFG_SPRINKLER_SAT  = 82;
 static const uint8_t CFG_SPRINKLER_SUN  = 83;
+
+inline uint16_t read_u16(const std::vector<uint8_t> &data, size_t offset) {
+  return static_cast<uint16_t>((data[offset] << 8) | data[offset + 1]);
+}
 
 struct GroheFrame {
   uint8_t  addr[6]{};

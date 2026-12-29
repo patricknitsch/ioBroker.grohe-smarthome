@@ -61,10 +61,15 @@ void GroheSenseGuard::process_frame_(const std::vector<uint8_t> &raw) {
   publish_raw_frame_(frame, raw);
 
   switch (frame.msg_type) {
-    case MSG_INFO:      handle_info_(frame);    break;
+    case MSG_INFO:
+      // The same type is used for the identification at the start and for the measurements
+      if (frame.flags == FLAG_REPORT) handle_measurement_(frame);
+      else handle_info_(frame);
+      break;
     case MSG_STATUS:    handle_status_(frame);  break;
     case MSG_CONFIG:
     case MSG_CONFIG_RESP: handle_config_(frame); break;
+    case MSG_NETWORK:     // request, answered by the WiFi module
     case MSG_TIME:        // request, answered by the WiFi module
     case MSG_WATER_DATA:  // content not decoded yet, see the log
       break;
@@ -92,8 +97,7 @@ void GroheSenseGuard::handle_info_(const GroheFrame &f) {
       if (b == 0x00) break;
       if (b >= 0x20 && b < 0x7F) ver += static_cast<char>(b);
     }
-    // Frames of this type without an identifier also exist, their data can look like a few letters
-    if (ver.size() >= 8) {
+    if (!ver.empty()) {
       ESP_LOGI(TAG, "Firmware/ID: %s", ver.c_str());
       firmware_version_->publish_state(ver);
     }
@@ -101,7 +105,23 @@ void GroheSenseGuard::handle_info_(const GroheFrame &f) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Status packet (valve, pressure test)
+// Measurement (every 15 minutes and after the start)
+// ─────────────────────────────────────────────────────────────────────────────
+
+void GroheSenseGuard::handle_measurement_(const GroheFrame &f) {
+  if (f.payload.size() < MEAS_SIZE) {
+    ESP_LOGW(TAG, "Measurement packet too short: %u", (unsigned)f.payload.size());
+    return;
+  }
+  const float pressure = read_u16(f.payload, MEAS_PRESSURE) / 10.0f;
+  const float temperature = read_u16(f.payload, MEAS_TEMPERATURE) / 10.0f;
+  ESP_LOGI(TAG, "Measurement: %.1f bar, %.1f °C", pressure, temperature);
+  if (pressure_)    pressure_->publish_state(pressure);
+  if (temperature_) temperature_->publish_state(temperature);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Status packet (valve)
 // ─────────────────────────────────────────────────────────────────────────────
 
 void GroheSenseGuard::handle_status_(const GroheFrame &f) {
@@ -115,13 +135,11 @@ void GroheSenseGuard::handle_status_(const GroheFrame &f) {
   last_status_payload_ = p;
   command_counter_ = p[STATUS_COUNTER];
 
-  bool ptest  = (p[STATUS_PRESSURE_TEST] == 0x08);
   bool vopen  = (p[STATUS_VALVE_STATE]   == 0x01);
 
-  ESP_LOGI(TAG, "Status: valve=%s pressure_test=%s", vopen ? "OPEN" : "CLOSED", ptest ? "RUNNING" : "idle");
+  ESP_LOGI(TAG, "Status: valve=%s", vopen ? "OPEN" : "CLOSED");
 
   if (valve_open_)    valve_open_->publish_state(vopen);
-  if (pressure_test_) pressure_test_->publish_state(ptest);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -156,6 +174,7 @@ void GroheSenseGuard::handle_config_(const GroheFrame &f) {
     if (sprinkler_days_[d]) sprinkler_days_[d]->publish_state(active);
   }
 
+  if (withdrawal_limit_) withdrawal_limit_->publish_state(read_u16(p, CFG_WITHDRAWAL_LIMIT));
   if (sprinkler_start_) sprinkler_start_->publish_state(start_min);
   if (sprinkler_stop_)  sprinkler_stop_->publish_state(stop_min);
 }
@@ -183,7 +202,8 @@ void GroheSenseGuard::send_valve_(bool open) {
   }
   make_command(payload);
   payload[STATUS_VALVE_STATE] = open ? 0x01 : 0x00;
-  payload[STATUS_COUNTER] = ++command_counter_;
+  command_counter_ = (command_counter_ + 1) % STATUS_COUNTER_MOD;
+  payload[STATUS_COUNTER] = command_counter_;
   send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_COMMAND, payload));
 }
 
@@ -221,7 +241,13 @@ void GroheSenseGuard::set_sprinkler(uint16_t start_min, uint16_t stop_min, bool 
 
 void GroheSenseGuard::sprinkler_off() {
   bool days[7] = {false, false, false, false, false, false, false};
-  set_sprinkler(0, 0, days);
+  uint16_t start = 0, stop = 0;
+  // Like the app: only the days are cleared, the times stay
+  if (last_config_payload_.size() > CFG_SPRINKLER_SUN) {
+    start = read_u16(last_config_payload_, CFG_SPRINKLER_START);
+    stop = read_u16(last_config_payload_, CFG_SPRINKLER_STOP);
+  }
+  set_sprinkler(start, stop, days);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

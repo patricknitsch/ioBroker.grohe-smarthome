@@ -52,8 +52,9 @@ GND ──────── GND ESP32 (common ground of all three)
 
 A pull-up of about 10 kΩ to 3.3 V on MCU RX and URXD keeps the lines idle while the ESP32 boots.
 
-UTXD of the WiFi module also needs such a pull-up: an ESP8266 does not start if this pin is low during
-power-up. In a test the device only started with the wire to UTXD removed; it could be connected afterwards.
+UTXD of the WiFi module may need such a pull-up as well: an ESP8266 does not start if this pin is low during
+power-up. In one test the device only started with the wire to UTXD removed, in a later one it started with
+the wire connected and without a pull-up.
 
 ## How the bridge works
 
@@ -91,20 +92,21 @@ The payload starts with `00 00 <number>`; numbers are big-endian.
 
 | Type | Content |
 |---|---|
-| `01` | device information or event, not decoded |
-| `02` | answer of the WiFi module with its MAC address |
+| `01` | flags `00`: firmware and serial number as text. Flags `20`: measurement every 15 minutes. Bytes 11–14: time, 17–18: interval (900 s), 23–24: pressure in 0.1 bar, 25–26: temperature in 0.1 °C |
+| `02` | request for the network data, answered with the MAC address |
 | `03` | from the MCU: measurements, not decoded. From the WiFi module (flags `00`): last byte `01`, `02`, `03` while it connects |
 | `04` | configuration. Bytes 71–72: withdrawal limit in litres, 62–63: the same limit × 37.5, 73–76 and 77–83: sprinkler times and days |
-| `05` | status. Byte 7: valve, byte 12: counter, increased with every command |
+| `05` | status. Byte 7: valve, byte 12: counter of the app commands (0 to 4) |
 | `06` | time: Unix timestamp (UTC) and time zone offset in minutes |
 
 ## Open questions
 
-- Snooze (pause) and the pipe check: no command for them was seen on the line yet, so they are not supported.
-  An earlier version mistook the counter in byte 12 for the snooze.
-- Does the MCU ignore a command whose counter did not change? The WiFi module does not know the counter values of
-  local commands, so its next command could repeat one.
-- Pressure, temperature and flow in the reports of type `03`.
+- Snooze (pause) does not appear on the line at all, so it seems to be handled by the cloud only.
+- The pipe check of the app arrives as "valve closed" with the next counter value. How the MCU tells it from a
+  repeated close command, and where the result is, is not known.
+- The counter does not always continue in order. The MCU accepted a command with an unchanged counter which
+  changed the valve state.
+- Content of the reports of type `03` and the flow.
 - Operation without the WiFi module: the ESP32 would have to announce the connection, answer the requests
   and acknowledge the reports.
 

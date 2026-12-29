@@ -135,6 +135,17 @@ static void test_captured_frames() {
   CHECK(frame.flags == FLAG_REPORT && frame.seq == 14 && frame.payload[STATUS_VALVE_STATE] == 1);
 }
 
+static void test_captured_measurement() {
+  // The app showed 4.8 bar and 12.2 °C shortly afterwards
+  const Bytes raw = {0xFE, 0xFE, 0xFE, 0xFE, 0x68, 0x99, 0x99, 0x99, 0x99, 0x99, 0x99, 0x68, 0x1F, 0x20, 0x00, 0x00, 0x20,
+                     0x0C, 0x61, 0x01, 0x20, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x6B, 0x34,
+                     0x24, 0xE0, 0x00, 0x00, 0x03, 0x84, 0x00, 0x01, 0x00, 0x00, 0x00, 0x31, 0x00, 0x7D, 0x3B, 0x16};
+  GroheFrame frame;
+  CHECK(parse_frame(raw, frame) && frame.flags == FLAG_REPORT && frame.payload.size() == MEAS_SIZE);
+  CHECK(read_u16(frame.payload, MEAS_PRESSURE) == 49);
+  CHECK(read_u16(frame.payload, MEAS_TEMPERATURE) == 125);
+}
+
 static void test_bridge_confirms_by_report() {
   Rig r(LINK_BRIDGE);
   r.link.send(APP_OPEN, 1000);
@@ -193,6 +204,7 @@ int main() {
   test_bridge_is_transparent();
   test_bridge_waits_for_quiet_line();
   test_captured_frames();
+  test_captured_measurement();
   test_bridge_confirms_by_report();
   test_stale_command_is_dropped();
   test_clock_overflow();

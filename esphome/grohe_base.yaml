@@ -53,10 +53,6 @@ binary_sensor:
       name: "Grohe Ventil offen"
       device_class: opening
 
-    pressure_test:
-      name: "Grohe Drucktest läuft"
-      device_class: running
-
     sprinkler_monday:
       name: "Sprinkler Montag"
     sprinkler_tuesday:
@@ -76,6 +72,15 @@ binary_sensor:
 sensor:
   - platform: grohe_sense_guard
     grohe_id: grohe
+
+    pressure:
+      name: "Grohe Wasserdruck"
+
+    temperature:
+      name: "Grohe Wassertemperatur"
+
+    withdrawal_limit:
+      name: "Grohe Entnahmelimit"
 
     sprinkler_start_time:
       name: "Sprinkler Startzeit (min)"
