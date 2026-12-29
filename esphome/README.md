@@ -101,7 +101,7 @@ The payload starts with `00 00 <number>`; numbers are big-endian.
 
 ## Open questions
 
-- Snooze (pause) does not appear on the line at all, so it seems to be handled by the cloud only.
+- Snooze (pause) was not seen on the line in two tests with the app, the second one before the water was connected.
 - The pipe check of the app arrives as "valve closed" with the next counter value. How the MCU tells it from a
   repeated close command, and where the result is, is not known.
 - The counter does not always continue in order. The MCU accepted a command with an unchanged counter which
