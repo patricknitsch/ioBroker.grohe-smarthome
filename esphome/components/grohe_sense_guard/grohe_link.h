@@ -135,9 +135,8 @@ class GroheLink {
   }
 
   void from_module_(const std::vector<uint8_t> &data) {
-    if (mode != LINK_BRIDGE)
-      return;
-    write_mcu(data);
+    if (mode == LINK_BRIDGE)
+      write_mcu(data);
     on_module_data(data);
   }
 

@@ -25,13 +25,13 @@ static Bytes make(uint8_t type, uint8_t flags, uint8_t seq, size_t size = 16) {
 
 struct Rig {
   GroheLink link;
-  std::vector<Bytes> to_mcu, to_module, seen, acked, lost;
+  std::vector<Bytes> to_mcu, to_module, seen, seen_module, acked, lost;
   explicit Rig(LinkMode mode) {
     link.mode = mode;
     link.write_mcu = [this](const Bytes &d) { to_mcu.push_back(d); };
     link.write_module = [this](const Bytes &d) { to_module.push_back(d); };
     link.on_mcu_data = [this](const Bytes &d) { seen.push_back(d); };
-    link.on_module_data = [](const Bytes &) {};
+    link.on_module_data = [this](const Bytes &d) { seen_module.push_back(d); };
     link.on_ack = [this](const Bytes &d) { acked.push_back(d); };
     link.on_lost = [this](const Bytes &d) { lost.push_back(d); };
   }
@@ -72,7 +72,9 @@ static void test_listen_never_transmits() {
   Rig r(LINK_LISTEN);
   CHECK(!r.link.send(make(MSG_STATUS, FLAG_WRITE, 1), 1000));
   r.mcu(make(MSG_WATER_DATA, FLAG_READ, 0), 1000);
+  r.module(make(MSG_STATUS, FLAG_WRITE, 2), 1000);
   r.link.poll(5000);
+  CHECK(r.seen.size() == 1 && r.seen_module.size() == 1);
   CHECK(r.to_mcu.empty() && r.to_module.empty());
 }
 

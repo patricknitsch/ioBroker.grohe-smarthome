@@ -1,5 +1,6 @@
 # Listen only: the original WiFi module stays connected, the ESP32 just reads along.
-# Wiring: ESP32 RX and GND only. Do NOT connect the ESP32 TX pin (see README.md).
+# Wiring: only RX pins and GND. Do NOT connect an ESP32 TX pin (see README.md).
+# Without the second line (commands of the app), remove "wifi_uart" and "wifi_uart_id".
 esphome:
   name: grohe-tap
   friendly_name: Grohe Sense Guard Tap
@@ -8,12 +9,17 @@ packages:
   base: !include grohe_base.yaml
 
 uart:
-  id: grohe_uart
-  rx_pin: GPIO16   # ← MCU TX (URXD pad of the WT-8266-S1)
-  baud_rate: 115200
-  rx_buffer_size: 1024
+  - id: grohe_uart
+    rx_pin: GPIO16   # ← MCU TX (URXD pad of the WT-8266-S1)
+    baud_rate: 115200
+    rx_buffer_size: 1024
+  - id: wifi_uart
+    rx_pin: GPIO26   # ← WiFi module TX (UTXD pad), input only
+    baud_rate: 115200
+    rx_buffer_size: 1024
 
 grohe_sense_guard:
   id: grohe
   uart_id: grohe_uart
   mode: listen
+  wifi_uart_id: wifi_uart

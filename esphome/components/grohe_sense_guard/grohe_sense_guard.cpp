@@ -346,7 +346,8 @@ void GroheSenseGuard::publish_raw_frame_(const GroheFrame &f,
            f.msg_type, f.flags, f.seq);
   std::string full = std::string(header) + to_hex_(raw);
 
-  ESP_LOGV(TAG, "RAW: %s", full.c_str());
+  // In the log, because Home Assistant cuts off states above 255 characters (CONFIG frames are longer)
+  ESP_LOGD(TAG, "MCU -> WiFi module: %s", full.c_str());
 
   if (last_raw_frame_)
     last_raw_frame_->publish_state(full);

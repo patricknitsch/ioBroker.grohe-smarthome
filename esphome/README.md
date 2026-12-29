@@ -35,9 +35,13 @@ The configuration is therefore rejected if `mode: listen` is used with a `tx_pin
 ```text
 MCU TX ──┬── URXD WiFi module
          └── GPIO16 ESP32
-MCU RX ───── UTXD WiFi module      (ESP32 TX not connected)
-GND ──────── GND ESP32
+MCU RX ──┬── UTXD WiFi module
+         └── GPIO26 ESP32          (optional, input only: shows the commands of the app)
+GND ──────── GND ESP32             (no ESP32 TX pin connected)
 ```
+
+Power the ESP32 from its own supply in every mode: its current peaks can make the 3.3 V of the
+device drop and restart the WiFi module.
 
 `bridge` – cut both lines between the MCU and the WiFi module
 
@@ -61,17 +65,18 @@ A pull-up of about 10 kΩ to 3.3 V on MCU RX and URXD keeps the lines idle while
 
 ## Testing step by step
 
-1. Use `listen` with the TX wire removed. The device must stay online in the Grohe app.
+1. Use `listen` without any ESP32 TX pin connected. The device must stay online in the Grohe app.
+   Switch the valve in the app: the log shows the commands as `WiFi module -> MCU: …`.
    If it does not, the cause is not the TX line (check ground, signal level and power supply).
 2. Use `bridge` and do not press any button. The app must still show and control the device.
-3. Switch the valve in the app. The log shows the command as `WiFi module -> MCU: …`.
+3. Switch the valve in the app and check that the log shows both directions.
 4. Only then use the buttons. The log shows `Command confirmed` or `Command not confirmed by the MCU`.
 
 ## Open questions
 
 - Payload byte 12 of the status frame is read as snooze (pause), but it was `01` in all captured app
   commands, all of them with an active pause. It is not known whether valve commands also work with `00`.
-  Compare the frames of step 3 with and without an active pause.
+  Compare the app commands of step 1 with and without an active pause.
 - The encoding of the pause duration has not been verified.
 
 ## Tests

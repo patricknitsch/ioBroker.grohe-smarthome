@@ -20,10 +20,8 @@ api:
 
 logger:
   level: DEBUG
-  # Für Protokoll-Analyse: level auf VERBOSE setzen.
-  # Dann erscheinen alle RAW-Frames auch im seriellen Log:
-  # logger:
-  #   level: VERBOSE
+  # Mit DEBUG stehen alle Frames beider Richtungen im Log:
+  #   "MCU -> WiFi module: …" und "WiFi module -> MCU: …"
 
 # ── Optional: MQTT für Frame-Dump ────────────────────────────────────────────
 # Wenn aktiviert: jedes Frame landet auf grohe/raw_frame

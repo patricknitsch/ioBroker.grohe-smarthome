@@ -30,9 +30,9 @@ def _validate_mode(config):
     is_bridge = config[CONF_MODE] == MODE_BRIDGE
     if is_bridge and CONF_WIFI_UART_ID not in config:
         raise cv.Invalid(f"mode: bridge requires {CONF_WIFI_UART_ID}")
-    if not is_bridge and CONF_WIFI_UART_ID in config:
-        raise cv.Invalid(f"{CONF_WIFI_UART_ID} is only used with mode: bridge")
-    if is_bridge and config[CONF_WIFI_UART_ID] == config[uart.CONF_UART_ID]:
+    if config[CONF_MODE] == MODE_STANDALONE and CONF_WIFI_UART_ID in config:
+        raise cv.Invalid(f"{CONF_WIFI_UART_ID} is not used with mode: standalone")
+    if config.get(CONF_WIFI_UART_ID) == config[uart.CONF_UART_ID]:
         raise cv.Invalid("The MCU and the WiFi module need two different UARTs")
     return config
 
@@ -56,17 +56,21 @@ def _final_validate(config):
     uart.final_validate_device_schema(
         "grohe_sense_guard", require_rx=True, require_tx=mode != MODE_LISTEN
     )(config)
-    if mode == MODE_BRIDGE:
+    if CONF_WIFI_UART_ID in config:
         uart.final_validate_device_schema(
             "grohe_sense_guard",
             uart_bus=CONF_WIFI_UART_ID,
             require_rx=True,
-            require_tx=True,
+            require_tx=mode != MODE_LISTEN,
         )(config)
     if mode == MODE_LISTEN:
         full_config = fv.full_config.get()
-        path = full_config.get_path_for_id(config[uart.CONF_UART_ID])[:-1]
-        if CONF_TX_PIN in full_config.get_config_for_path(path):
+        for key in (uart.CONF_UART_ID, CONF_WIFI_UART_ID):
+            if key not in config:
+                continue
+            path = full_config.get_path_for_id(config[key])[:-1]
+            if CONF_TX_PIN not in full_config.get_config_for_path(path):
+                continue
             # An idle UART TX pin drives the line high and blocks the WiFi module, even if nothing is sent.
             raise cv.Invalid(
                 "mode: listen must not have a tx_pin: connected in parallel to the WiFi module it "
