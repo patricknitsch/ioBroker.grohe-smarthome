@@ -5,7 +5,7 @@ esphome:
   friendly_name: Grohe Sense Guard Bridge
 
 packages:
-  base: !include grohe_base.yaml
+  base: !include grohe_components/grohe_base.yaml
 
 uart:
   - id: grohe_uart

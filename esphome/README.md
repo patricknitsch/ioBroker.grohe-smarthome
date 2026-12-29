@@ -15,7 +15,8 @@ part of the npm package.
 | `listen` (default) | ESP32 RX in parallel to the WiFi module | works | no |
 | `bridge` | ESP32 between MCU and WiFi module, both lines cut | intended to keep working | yes |
 
-`listen`: `grohe_tap.yaml`, `bridge`: `grohe_bridge.yaml`. Both include `grohe_base.yaml`.
+`listen`: `grohe_tap.yaml`, `bridge`: `grohe_bridge.yaml`. Both include `grohe_components/grohe_base.yaml`.
+Copy the file for the mode and the folder `grohe_components` next to your `secrets.yaml`.
 
 ## Do not connect ESP32 TX in parallel to the WiFi module
 

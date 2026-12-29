@@ -6,7 +6,7 @@ esphome:
   friendly_name: Grohe Sense Guard Tap
 
 packages:
-  base: !include grohe_base.yaml
+  base: !include grohe_components/grohe_base.yaml
 
 uart:
   - id: grohe_uart

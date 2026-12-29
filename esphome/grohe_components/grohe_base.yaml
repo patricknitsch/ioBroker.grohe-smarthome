@@ -42,7 +42,7 @@ logger:
 external_components:
   - source:
       type: local
-      path: components
+      path: grohe_components
 
 # ── Binary sensors ────────────────────────────────────────────────────────────
 binary_sensor:

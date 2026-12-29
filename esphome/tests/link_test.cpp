@@ -2,7 +2,7 @@
 //   g++ -std=c++17 -Wall -Wextra -o /tmp/link_test esphome/tests/link_test.cpp && /tmp/link_test
 #include <cstdio>
 #include <cstdlib>
-#include "../components/grohe_sense_guard/grohe_link.h"
+#include "../grohe_components/grohe_sense_guard/grohe_link.h"
 
 using namespace esphome::grohe_sense_guard;
 using Bytes = std::vector<uint8_t>;
