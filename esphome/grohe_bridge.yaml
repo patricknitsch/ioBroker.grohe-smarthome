@@ -1,0 +1,69 @@
+# Read and control while the Grohe cloud keeps working: the ESP32 sits between the MCU and
+# the WiFi module. Both lines between them must be cut, see README.md for the wiring.
+#
+# Without the WiFi module (local control only): remove "wifi_uart" and "wifi_uart_id" and
+# set "mode: standalone".
+esphome:
+  name: grohe-bridge
+  friendly_name: Grohe Sense Guard Bridge
+
+packages:
+  base: !include grohe_base.yaml
+
+uart:
+  - id: grohe_uart
+    rx_pin: GPIO16   # ← MCU TX
+    tx_pin: GPIO17   # → MCU RX
+    baud_rate: 115200
+    rx_buffer_size: 1024
+  - id: wifi_uart
+    rx_pin: GPIO26   # ← UTXD of the WT-8266-S1
+    tx_pin: GPIO25   # → URXD of the WT-8266-S1
+    baud_rate: 115200
+    rx_buffer_size: 1024
+
+grohe_sense_guard:
+  id: grohe
+  uart_id: grohe_uart
+  mode: bridge
+  wifi_uart_id: wifi_uart
+
+# ── Buttons (valve control & snooze) ─────────────────────────────────────────
+button:
+  - platform: template
+    name: "Ventil öffnen"
+    on_press:
+      - lambda: 'id(grohe).valve_open();'
+
+  - platform: template
+    name: "Ventil schließen"
+    on_press:
+      - lambda: 'id(grohe).valve_close();'
+
+  - platform: template
+    name: "Pause starten (30 min)"
+    on_press:
+      - lambda: 'id(grohe).snooze_start(30);'
+
+  - platform: template
+    name: "Pause stoppen"
+    on_press:
+      - lambda: 'id(grohe).snooze_stop();'
+
+  - platform: template
+    name: "Sprinkler alle Tage 0:00-23:59"
+    on_press:
+      - lambda: |-
+          bool days[7] = {true, true, true, true, true, true, true};
+          id(grohe).set_sprinkler(0, 1439, days);
+
+  - platform: template
+    name: "Sprinkler aus"
+    on_press:
+      - lambda: 'id(grohe).sprinkler_off();'
+
+  - platform: template
+    name: "Status abrufen"
+    entity_category: diagnostic
+    on_press:
+      - lambda: 'id(grohe).request_status();'

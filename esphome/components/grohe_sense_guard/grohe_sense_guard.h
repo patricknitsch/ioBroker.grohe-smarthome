@@ -6,7 +6,11 @@
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
+#include "esphome/core/helpers.h"
+#include "grohe_link.h"
 #include "grohe_protocol.h"
+#include <functional>
+#include <string>
 #include <vector>
 
 namespace esphome {
@@ -14,8 +18,11 @@ namespace grohe_sense_guard {
 
 static const char *const TAG = "grohe";
 
-class GroheSenseGuard : public PollingComponent, public uart::UARTDevice {
+class GroheSenseGuard : public Component, public uart::UARTDevice {
  public:
+  void set_mode(LinkMode mode) { link_.mode = mode; }
+  void set_wifi_uart(uart::UARTComponent *u) { wifi_uart_ = u; }
+
   // ── Sensor setters (called from sensor.py / binary_sensor.py) ────────────
   void set_valve_open(binary_sensor::BinarySensor *s)   { valve_open_ = s; }
   void set_snooze_active(binary_sensor::BinarySensor *s) { snooze_active_ = s; }
@@ -48,7 +55,7 @@ class GroheSenseGuard : public PollingComponent, public uart::UARTDevice {
   void setup() override;
   void loop() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
-  void update() override;
+  void dump_config() override;
 
   // ── Command API ──────────────────────────────────────────────────────────
   void valve_open();
@@ -60,15 +67,15 @@ class GroheSenseGuard : public PollingComponent, public uart::UARTDevice {
   void request_status();
 
  protected:
-  // ── Receive buffer ───────────────────────────────────────────────────────
-  std::vector<uint8_t> rx_buf_;
-  bool in_frame_{false};
-  uint32_t last_byte_ms_{0};
+  // ── Transport ────────────────────────────────────────────────────────────
+  GroheLink link_;
+  uart::UARTComponent *wifi_uart_{nullptr};
+  HighFrequencyLoopRequester high_freq_;
 
   // ── Last known device address ────────────────────────────────────────────
   uint8_t dev_addr_[6]{0x99, 0x99, 0x99, 0x99, 0x99, 0x99};
   uint8_t tx_seq_{0x01}; // outgoing sequence counter (start at 1, matching observed app frames)
-  uint8_t poll_counter_{0x01}; // type=0x03 counter byte, mirrors MCU behaviour
+  uint32_t last_echo_ms_{0};
 
   // ── Last known config/status payloads (used for partial writes) ─────────
   std::vector<uint8_t> last_config_payload_;
@@ -88,8 +95,8 @@ class GroheSenseGuard : public PollingComponent, public uart::UARTDevice {
   std::vector<std::function<void(uint8_t, uint8_t, std::string)>> on_frame_callbacks_;
 
   // ── Internal helpers ─────────────────────────────────────────────────────
-  void process_byte_(uint8_t byte);
-  void process_frame_();
+  void process_frame_(const std::vector<uint8_t> &raw);
+  void handle_ack_(const std::vector<uint8_t> &cmd);
   void handle_info_(const GroheFrame &f);
   void handle_water_data_(const GroheFrame &f);
   void handle_status_(const GroheFrame &f);
@@ -97,7 +104,6 @@ class GroheSenseGuard : public PollingComponent, public uart::UARTDevice {
   bool build_status_cmd_(std::vector<uint8_t> &payload, int valve, int snooze,
                           uint16_t snooze_min = 0);
   void send_frame_(const std::vector<uint8_t> &frame);
-  void verify_checksum_(const std::vector<uint8_t> &raw);
   uint8_t next_seq_() { return tx_seq_++; }
 
   // Convert a byte vector to a hex string like "FE FE 68 ..."

@@ -9,85 +9,52 @@ namespace grohe_sense_guard {
 // ─────────────────────────────────────────────────────────────────────────────
 
 void GroheSenseGuard::setup() {
-  ESP_LOGI(TAG, "Grohe Sense Guard component ready");
+  link_.write_mcu = [this](const std::vector<uint8_t> &d) { this->write_array(d); };
+  link_.write_module = [this](const std::vector<uint8_t> &d) { wifi_uart_->write_array(d); };
+  link_.on_mcu_data = [this](const std::vector<uint8_t> &d) { process_frame_(d); };
+  link_.on_module_data = [](const std::vector<uint8_t> &d) {
+    // Commands of the app: the reference for the frames built here
+    ESP_LOGD(TAG, "WiFi module -> MCU: %s", to_hex_(d).c_str());
+  };
+  link_.on_ack = [this](const std::vector<uint8_t> &d) { handle_ack_(d); };
+  link_.on_lost = [](const std::vector<uint8_t> &d) {
+    ESP_LOGW(TAG, "Command not confirmed by the MCU: %s", to_hex_(d).c_str());
+  };
+  // Relayed frames should reach the other side without waiting for the 16 ms loop interval
+  if (link_.mode == LINK_BRIDGE) high_freq_.start();
 }
 
-void GroheSenseGuard::update() {
-  // Periodic keep-alive: only log that we are alive; the MCU drives heartbeat timing.
-  // Real polling happens in handle_water_data_ (we echo back MCU type=0x03 frames).
-  ESP_LOGD(TAG, "Alive (waiting for MCU heartbeat)");
+void GroheSenseGuard::dump_config() {
+  static const char *const MODE_NAMES[] = {"listen", "bridge", "standalone"};
+  ESP_LOGCONFIG(TAG, "Grohe Sense Guard:\n  Mode: %s", MODE_NAMES[link_.mode]);
 }
 
 void GroheSenseGuard::request_status() {
   ESP_LOGI(TAG, "CMD: request status");
   // Send a minimal STATUS read request to ask MCU for current state.
-  uint8_t seq = next_seq_();
   std::vector<uint8_t> data(7, 0x00);
-  data[2] = seq;
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_READ, seq, data));
+  data[PAY_SEQ] = next_seq_();
+  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_READ, data));
 }
 
 void GroheSenseGuard::loop() {
   const uint32_t now = millis();
-
-  // Flush incomplete frame if no byte received for 50 ms
-  if (in_frame_ && (now - last_byte_ms_ > 50)) {
-    ESP_LOGW(TAG, "Frame timeout, flushing %u bytes", (unsigned)rx_buf_.size());
-    rx_buf_.clear();
-    in_frame_ = false;
+  uint8_t byte;
+  while (available() && read_byte(&byte)) link_.rx_mcu(byte, now);
+  if (wifi_uart_ != nullptr) {
+    while (wifi_uart_->available() && wifi_uart_->read_byte(&byte)) link_.rx_module(byte, now);
   }
-
-  while (available()) {
-    uint8_t byte;
-    read_byte(&byte);
-    process_byte_(byte);
-    last_byte_ms_ = now;
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Byte-level receive state machine
-// ─────────────────────────────────────────────────────────────────────────────
-
-void GroheSenseGuard::process_byte_(uint8_t byte) {
-  // Ignore wake bytes outside a frame
-  if (!in_frame_ && byte == GROHE_WAKE_BYTE) return;
-
-  if (!in_frame_) {
-    if (byte == GROHE_START_BYTE) {
-      rx_buf_.clear();
-      rx_buf_.push_back(byte);
-      in_frame_ = true;
-    }
-    return;
-  }
-
-  rx_buf_.push_back(byte);
-
-  // Minimum frame: 68 [6addr] 68 ctrl len 00 00 len 0C 61 type flags 00 00 seq CS 16
-  // = 1+6+1+1+1+2+1+1+1+1+1+1+1+2+1+1 = 22 bytes minimum
-  if (byte == GROHE_STOP_BYTE && rx_buf_.size() >= 22) {
-    process_frame_();
-    rx_buf_.clear();
-    in_frame_ = false;
-  }
-
-  // Safety: discard if buffer too large (max frame ~200 bytes)
-  if (rx_buf_.size() > 200) {
-    ESP_LOGW(TAG, "Frame buffer overflow, discarding");
-    rx_buf_.clear();
-    in_frame_ = false;
-  }
+  link_.poll(now);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Frame parser dispatcher
 // ─────────────────────────────────────────────────────────────────────────────
 
-void GroheSenseGuard::process_frame_() {
+void GroheSenseGuard::process_frame_(const std::vector<uint8_t> &raw) {
   GroheFrame frame;
-  if (!parse_frame(rx_buf_, frame)) {
-    ESP_LOGD(TAG, "Failed to parse frame (%u bytes)", (unsigned)rx_buf_.size());
+  if (!parse_frame(raw, frame)) {
+    ESP_LOGW(TAG, "Ignoring invalid data from the MCU: %s", to_hex_(raw).c_str());
     return;
   }
 
@@ -98,8 +65,12 @@ void GroheSenseGuard::process_frame_() {
            frame.msg_type, frame.flags, frame.seq, (unsigned)frame.payload.size());
 
   // Publish to raw sensors + fire callbacks for every frame
-  publish_raw_frame_(frame, rx_buf_);
-  verify_checksum_(rx_buf_);
+  publish_raw_frame_(frame, raw);
+
+  if (frame.is_ack()) {
+    ESP_LOGD(TAG, "ACK: type=0x%02X seq=%u", frame.msg_type, frame.seq);
+    return;
+  }
 
   switch (frame.msg_type) {
     case MSG_INFO:      handle_info_(frame);    break;
@@ -117,7 +88,7 @@ void GroheSenseGuard::process_frame_() {
                frame.msg_type, frame.flags, frame.seq,
                to_hex_(frame.payload).c_str());
       if (last_unknown_frame_)
-        last_unknown_frame_->publish_state(to_hex_(rx_buf_));
+        last_unknown_frame_->publish_state(to_hex_(raw));
       break;
   }
 }
@@ -149,8 +120,13 @@ void GroheSenseGuard::handle_info_(const GroheFrame &f) {
 
 void GroheSenseGuard::handle_water_data_(const GroheFrame &f) {
   // Periodic MCU heartbeat (type=0x03). Counter byte increments each frame.
-  // The ESP8266 likely responds to these to keep the session alive.
-  // We mirror the same frame back so the MCU sees an active controller.
+  // Only answered if there is no WiFi module which does it: two answers confuse the MCU.
+  if (link_.mode != LINK_STANDALONE) return;
+  // The MCU answers a type=0x03 frame with another one. Without a limit this would go back and forth forever.
+  const uint32_t now = millis();
+  if (last_echo_ms_ != 0 && now - last_echo_ms_ < 1000) return;
+  last_echo_ms_ = now;
+
   const auto &p = f.payload;
   uint8_t counter = p.empty() ? 0x01 : p.back();
   ESP_LOGD(TAG, "WaterData heartbeat counter=0x%02X – echoing back", counter);
@@ -158,17 +134,12 @@ void GroheSenseGuard::handle_water_data_(const GroheFrame &f) {
   // Echo: same payload format the MCU sent, counter unchanged
   std::vector<uint8_t> reply(p.size(), 0x00);
   if (!reply.empty()) reply.back() = counter;
-  send_frame_(build_frame(dev_addr_, MSG_WATER_DATA, FLAG_READ, 0, reply));
+  // Not queued: the MCU does not confirm it with an ACK
+  this->write_array(build_frame(dev_addr_, MSG_WATER_DATA, FLAG_READ, reply));
 }
 
 void GroheSenseGuard::handle_status_(const GroheFrame &f) {
   const auto &p = f.payload;
-
-  // flags bit 0 (0x01) = short ACK frame (7 bytes), sent by MCU to confirm receipt of a command.
-  if (f.flags & 0x01) {
-    ESP_LOGD(TAG, "ACK: seq=%u flags=0x%02X", f.seq, f.flags);
-    return;
-  }
 
   if (p.size() <= STATUS_SNOOZE) {
     ESP_LOGW(TAG, "Status packet too short: %u", (unsigned)p.size());
@@ -242,15 +213,21 @@ bool GroheSenseGuard::build_status_cmd_(std::vector<uint8_t> &payload,
                                          int snooze,  // -1=keep, 0=off, 1=on
                                          uint16_t snooze_min) {
   if (last_status_payload_.size() <= STATUS_SNOOZE) {
-    // No STATUS received yet — use safe default matching observed app format.
-    // 16 bytes: 00 00 [seq] 00 00 00 07 [valve=0] 00 00 00 00 [snooze=0] 00 00 02
-    ESP_LOGD(TAG, "No STATUS cached, using default template");
-    last_status_payload_.assign(16, 0x00);
-    last_status_payload_[6]  = 0x07;
-    last_status_payload_[12] = 0x01; // app always sets this byte; required for MCU to execute
-    last_status_payload_[15] = 0x02;
+    // The frame always carries valve and snooze together: without the current valve state,
+    // changing the snooze would also move the valve.
+    if (valve < 0) {
+      ESP_LOGW(TAG, "Command ignored: no STATUS received yet, current valve state unknown");
+      return false;
+    }
+    // Default matching the observed app frames, which all had payload[12]=0x01 (snooze).
+    // Not cached, so that it is never mistaken for the real state of the device.
+    ESP_LOGW(TAG, "No STATUS received yet, using the default frame; this may also start the snooze");
+    payload.assign(16, 0x00);
+    payload[STATUS_SNOOZE] = 0x01;
+    payload[15] = 0x02;
+  } else {
+    payload = last_status_payload_;
   }
-  payload = last_status_payload_;
   payload[PAY_SEQ] = next_seq_();
   // App write commands always use payload[5]=0x00, payload[6]=0x07.
   // The MCU uses [5]=0x01, [6]=0x00 in broadcasts — override for commands.
@@ -259,7 +236,7 @@ bool GroheSenseGuard::build_status_cmd_(std::vector<uint8_t> &payload,
   if (valve  >= 0) payload[STATUS_VALVE_STATE] = valve  ? 0x01 : 0x00;
   if (snooze >= 0) {
     payload[STATUS_SNOOZE] = snooze ? 0x01 : 0x00;
-    if (snooze && last_status_payload_.size() > STATUS_SNOOZE + 2) {
+    if (snooze && payload.size() > STATUS_SNOOZE + 2) {
       payload[STATUS_SNOOZE + 1] = static_cast<uint8_t>(snooze_min & 0xFF);
       payload[STATUS_SNOOZE + 2] = static_cast<uint8_t>(snooze_min >> 8);
     }
@@ -271,7 +248,7 @@ void GroheSenseGuard::valve_open() {
   ESP_LOGI(TAG, "CMD: valve open");
   std::vector<uint8_t> data;
   if (!build_status_cmd_(data, 1, -1)) return;
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data[PAY_SEQ], data));
+  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -282,7 +259,7 @@ void GroheSenseGuard::valve_close() {
   ESP_LOGI(TAG, "CMD: valve close");
   std::vector<uint8_t> data;
   if (!build_status_cmd_(data, 0, -1)) return;
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data[PAY_SEQ], data));
+  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -293,7 +270,7 @@ void GroheSenseGuard::snooze_start(uint16_t duration_minutes) {
   ESP_LOGI(TAG, "CMD: snooze start %u min", duration_minutes);
   std::vector<uint8_t> data;
   if (!build_status_cmd_(data, -1, 1, duration_minutes)) return;
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data[PAY_SEQ], data));
+  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -304,7 +281,7 @@ void GroheSenseGuard::snooze_stop() {
   ESP_LOGI(TAG, "CMD: snooze stop");
   std::vector<uint8_t> data;
   if (!build_status_cmd_(data, -1, 0)) return;
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data[PAY_SEQ], data));
+  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -334,7 +311,7 @@ void GroheSenseGuard::set_sprinkler(uint16_t start_min, uint16_t stop_min, bool 
            start_min / 60, start_min % 60,
            stop_min  / 60, stop_min  % 60);
 
-  send_frame_(build_frame(dev_addr_, MSG_CONFIG, FLAG_WRITE, payload[PAY_SEQ], payload));
+  send_frame_(build_frame(dev_addr_, MSG_CONFIG, FLAG_WRITE, payload));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -345,10 +322,6 @@ void GroheSenseGuard::sprinkler_off() {
   bool days[7] = {false, false, false, false, false, false, false};
   set_sprinkler(0, 0, days);
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Send a raw frame via UART
-// ─────────────────────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Hex helper + raw frame publisher
@@ -383,46 +356,25 @@ void GroheSenseGuard::publish_raw_frame_(const GroheFrame &f,
     cb(f.msg_type, f.flags, to_hex_(raw));
 }
 
-void GroheSenseGuard::verify_checksum_(const std::vector<uint8_t> &raw) {
-  // raw ends with [CS] [0x16]. Compute CS candidates so we can identify the correct algorithm.
-  if (raw.size() < 4) return;
-  uint8_t actual_cs = raw[raw.size() - 2];
-
-  // Find position of first 0x68
-  size_t pos = 0;
-  while (pos < raw.size() && raw[pos] != 0x68) pos++;
-  if (pos >= raw.size()) return;
-
-  // Candidate A: sum from second 68 (pos+7) to last data byte (raw.size()-3), mod 256
-  uint8_t cs_a = 0;
-  for (size_t i = pos + 7; i < raw.size() - 2; i++) cs_a += raw[i];
-
-  // Candidate B: sum from ctrl byte (pos+8) to last data byte, mod 256
-  uint8_t cs_b = 0;
-  for (size_t i = pos + 8; i < raw.size() - 2; i++) cs_b += raw[i];
-
-  // Candidate C: sum from addr start (pos+1) to last data byte, mod 256
-  uint8_t cs_c = 0;
-  for (size_t i = pos + 1; i < raw.size() - 2; i++) cs_c += raw[i];
-
-  // Candidate D: sum from CI_SUB (pos+13) to last data byte, mod 256
-  uint8_t cs_d = 0;
-  if (pos + 13 < raw.size() - 2)
-    for (size_t i = pos + 13; i < raw.size() - 2; i++) cs_d += raw[i];
-
-  bool ok = (static_cast<uint8_t>(cs_a - 2) == actual_cs);
-  if (ok) {
-    ESP_LOGV(TAG, "CS 0x%02X OK", actual_cs);
-  } else {
-    ESP_LOGW(TAG, "CS MISMATCH actual=0x%02X A-2=0x%02X A=0x%02X B=0x%02X C=0x%02X D=0x%02X",
-             actual_cs, (uint8_t)(cs_a - 2), cs_a, cs_b, cs_c, cs_d);
+void GroheSenseGuard::send_frame_(const std::vector<uint8_t> &frame) {
+  if (link_.mode == LINK_LISTEN) {
+    ESP_LOGW(TAG, "Command ignored: mode is listen");
+  } else if (!link_.send(frame, millis())) {
+    ESP_LOGW(TAG, "Command ignored: too many commands waiting");
   }
 }
 
-void GroheSenseGuard::send_frame_(const std::vector<uint8_t> &frame) {
-  uint8_t cs = frame.size() >= 2 ? frame[frame.size() - 2] : 0;
-  ESP_LOGD(TAG, "TX %u bytes CS=0x%02X", (unsigned)frame.size(), cs);
-  for (uint8_t b : frame) write_byte(b);
+void GroheSenseGuard::handle_ack_(const std::vector<uint8_t> &raw) {
+  GroheFrame cmd;
+  if (!parse_frame(raw, cmd)) return;
+  ESP_LOGI(TAG, "Command confirmed: type=0x%02X seq=%u", cmd.msg_type, cmd.seq);
+  // Keep the template current until the next STATUS arrives: otherwise "pause" right after
+  // "close valve" would send the old valve state and open it again.
+  if (cmd.msg_type == MSG_STATUS && cmd.payload.size() > STATUS_SNOOZE &&
+      last_status_payload_.size() > STATUS_SNOOZE) {
+    last_status_payload_[STATUS_VALVE_STATE] = cmd.payload[STATUS_VALVE_STATE];
+    last_status_payload_[STATUS_SNOOZE] = cmd.payload[STATUS_SNOOZE];
+  }
 }
 
 }  // namespace grohe_sense_guard

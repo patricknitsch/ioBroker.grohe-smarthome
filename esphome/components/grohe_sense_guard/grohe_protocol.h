@@ -27,6 +27,8 @@ static const uint8_t FLAG_READ         = 0x20;
 // Note: 0x20 is used for BOTH reads (MCU broadcasts) and writes (app commands).
 // The MCU distinguishes commands from broadcasts via payload[6]=0x07 in write frames.
 static const uint8_t FLAG_WRITE        = 0x20;
+// Set in the short frame with which the MCU confirms a command (flags 0x21).
+static const uint8_t FLAG_ACK          = 0x01;
 
 // Payload offsets (relative to start of payload, after flags byte)
 // Payload layout: 00 00 [seq] [data...]
@@ -42,8 +44,8 @@ static const uint8_t CFG_TIMESTAMP    = 11; // uint32 LE, Unix timestamp
 static const uint8_t CFG_FLOW_LIMIT   = 15; // uint16 LE, l/h * 10
 static const uint8_t CFG_PRESS_MAX    = 19; // uint16 LE, mbar
 static const uint8_t CFG_TIME_LIMIT   = 23; // uint16 LE, minutes
-static const uint8_t CFG_SPRINKLER_START = 73; // uint16 LE, minutes from midnight
-static const uint8_t CFG_SPRINKLER_STOP  = 75; // uint16 LE, minutes from midnight
+static const uint8_t CFG_SPRINKLER_START = 73; // uint16 BE, minutes from midnight
+static const uint8_t CFG_SPRINKLER_STOP  = 75; // uint16 BE, minutes from midnight
 static const uint8_t CFG_SPRINKLER_MON  = 77;
 static const uint8_t CFG_SPRINKLER_TUE  = 78;
 static const uint8_t CFG_SPRINKLER_WED  = 79;
@@ -53,15 +55,38 @@ static const uint8_t CFG_SPRINKLER_SAT  = 82;
 static const uint8_t CFG_SPRINKLER_SUN  = 83;
 
 struct GroheFrame {
-  uint8_t  addr[6];
-  uint8_t  frame2;       // 0x68 or 0x6A
-  uint8_t  length;
-  uint8_t  msg_type;
-  uint8_t  flags;
-  uint8_t  seq;
+  uint8_t  addr[6]{};
+  uint8_t  frame2{0};       // 0x68 or 0x6A
+  uint8_t  length{0};
+  uint8_t  msg_type{0};
+  uint8_t  flags{0};
+  uint8_t  seq{0};
   std::vector<uint8_t> payload; // full payload incl. 00 00 seq prefix
-  bool     valid;
+  bool     valid{false};
+
+  bool is_ack() const {
+    return (msg_type == MSG_STATUS || msg_type == MSG_CONFIG) && (flags & FLAG_ACK) != 0;
+  }
 };
+
+// Total length of the frame starting at buf[start] (first 0x68 up to the stop byte),
+// or 0 if the header is incomplete or not a Grohe frame.
+// The stop byte value 0x16 also occurs inside of frames (e.g. sequence number 22), so only the
+// length field tells where a frame ends.
+inline size_t frame_length(const std::vector<uint8_t> &buf, size_t start) {
+  if (buf.size() < start + 13) return 0;
+  if (buf[start] != GROHE_START_BYTE) return 0;
+  if (buf[start + 7] != GROHE_START_BYTE && buf[start + 7] != GROHE_START2_ACK) return 0;
+  if (buf[start + 8] != GROHE_CTRL || buf[start + 9] != buf[start + 12]) return 0;
+  return static_cast<size_t>(buf[start + 9]) + 14;
+}
+
+// Sum of all bytes from the first 0x68 (including the address) up to the checksum, mod 256.
+inline uint8_t frame_checksum(const std::vector<uint8_t> &buf, size_t start, size_t end) {
+  uint8_t cs = 0;
+  for (size_t i = start; i < end; i++) cs += buf[i];
+  return cs;
+}
 
 // Parse a complete frame from a byte buffer.
 // Returns true and fills frame on success.
@@ -71,7 +96,8 @@ inline bool parse_frame(const std::vector<uint8_t> &buf, GroheFrame &frame) {
   // Find first 0x68
   size_t pos = 0;
   while (pos < buf.size() && buf[pos] != GROHE_START_BYTE) pos++;
-  if (pos + 14 >= buf.size()) return false;
+  // 17 bytes up to the flags, checksum and stop byte
+  if (pos + 19 > buf.size()) return false;
 
   // Addr (6 bytes)
   for (int i = 0; i < 6; i++) frame.addr[i] = buf[pos + 1 + i];
@@ -95,6 +121,7 @@ inline bool parse_frame(const std::vector<uint8_t> &buf, GroheFrame &frame) {
   // Payload starts at pos+17, ends before CS and stop byte
   if (buf.back() != GROHE_STOP_BYTE) return false;
   // CS = buf[buf.size()-2], stop = buf[buf.size()-1]
+  if (frame_checksum(buf, pos, buf.size() - 2) != buf[buf.size() - 2]) return false;
   frame.payload.assign(buf.begin() + pos + 17, buf.end() - 2);
 
   if (frame.payload.size() > PAY_SEQ)
@@ -112,7 +139,6 @@ inline std::vector<uint8_t> build_frame(
     const uint8_t *addr,
     uint8_t msg_type,
     uint8_t flags,
-    uint8_t /*seq*/,
     const std::vector<uint8_t> &data)
 {
   std::vector<uint8_t> frame;
@@ -137,10 +163,8 @@ inline std::vector<uint8_t> build_frame(
   // data contains the complete payload (00 00 seq prefix is part of data, not added separately)
   frame.insert(frame.end(), data.begin(), data.end());
 
-  // CS = sum from second 0x68 (frame[11]) to last data byte, minus 2, mod 256.
-  uint8_t cs = 0;
-  for (size_t i = 11; i < frame.size(); i++) cs += frame[i];
-  cs = static_cast<uint8_t>(cs - 2);
+  // The wake bytes are not part of the checksum
+  const uint8_t cs = frame_checksum(frame, 4, frame.size());
   frame.push_back(cs);
   frame.push_back(GROHE_STOP_BYTE);
 
