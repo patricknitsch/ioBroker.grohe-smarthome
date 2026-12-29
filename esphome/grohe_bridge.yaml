@@ -1,8 +1,5 @@
 # Read and control while the Grohe cloud keeps working: the ESP32 sits between the MCU and
 # the WiFi module. Both lines between them must be cut, see README.md for the wiring.
-#
-# Without the WiFi module (local control only): remove "wifi_uart" and "wifi_uart_id" and
-# set "mode: standalone".
 esphome:
   name: grohe-bridge
   friendly_name: Grohe Sense Guard Bridge
@@ -28,7 +25,7 @@ grohe_sense_guard:
   mode: bridge
   wifi_uart_id: wifi_uart
 
-# ── Buttons (valve control & snooze) ─────────────────────────────────────────
+# ── Buttons ─────────────────────────────────────────────────────────────────
 button:
   - platform: template
     name: "Ventil öffnen"
@@ -41,16 +38,6 @@ button:
       - lambda: 'id(grohe).valve_close();'
 
   - platform: template
-    name: "Pause starten (30 min)"
-    on_press:
-      - lambda: 'id(grohe).snooze_start(30);'
-
-  - platform: template
-    name: "Pause stoppen"
-    on_press:
-      - lambda: 'id(grohe).snooze_stop();'
-
-  - platform: template
     name: "Sprinkler alle Tage 0:00-23:59"
     on_press:
       - lambda: |-
@@ -61,9 +48,3 @@ button:
     name: "Sprinkler aus"
     on_press:
       - lambda: 'id(grohe).sprinkler_off();'
-
-  - platform: template
-    name: "Status abrufen"
-    entity_category: diagnostic
-    on_press:
-      - lambda: 'id(grohe).request_status();'

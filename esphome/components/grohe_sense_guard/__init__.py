@@ -18,11 +18,9 @@ CONF_WIFI_UART_ID = "wifi_uart_id"
 LinkMode = grohe_ns.enum("LinkMode")
 MODE_LISTEN = "listen"
 MODE_BRIDGE = "bridge"
-MODE_STANDALONE = "standalone"
 MODES = {
     MODE_LISTEN: LinkMode.LINK_LISTEN,
     MODE_BRIDGE: LinkMode.LINK_BRIDGE,
-    MODE_STANDALONE: LinkMode.LINK_STANDALONE,
 }
 
 
@@ -30,8 +28,6 @@ def _validate_mode(config):
     is_bridge = config[CONF_MODE] == MODE_BRIDGE
     if is_bridge and CONF_WIFI_UART_ID not in config:
         raise cv.Invalid(f"mode: bridge requires {CONF_WIFI_UART_ID}")
-    if config[CONF_MODE] == MODE_STANDALONE and CONF_WIFI_UART_ID in config:
-        raise cv.Invalid(f"{CONF_WIFI_UART_ID} is not used with mode: standalone")
     if config.get(CONF_WIFI_UART_ID) == config[uart.CONF_UART_ID]:
         raise cv.Invalid("The MCU and the WiFi module need two different UARTs")
     return config
@@ -75,7 +71,7 @@ def _final_validate(config):
             raise cv.Invalid(
                 "mode: listen must not have a tx_pin: connected in parallel to the WiFi module it "
                 "disturbs the communication with the MCU and takes the device offline. "
-                "Remove tx_pin (and the wire), or use mode: bridge or standalone"
+                "Remove tx_pin (and the wire), or use mode: bridge"
             )
 
 

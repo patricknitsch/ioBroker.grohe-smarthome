@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -15,7 +16,6 @@ namespace grohe_sense_guard {
 enum LinkMode : uint8_t {
   LINK_LISTEN = 0,      // read only, never transmits
   LINK_BRIDGE = 1,      // ESP32 sits between WiFi module and MCU and relays both directions
-  LINK_STANDALONE = 2,  // WiFi module disconnected, the ESP32 is the only controller
 };
 
 // Cuts a byte stream into frames. Every byte is handed on exactly once and in order, also those which
@@ -70,7 +70,7 @@ class GroheLink {
   Sink write_module;    // send to the WiFi module (bridge only)
   Sink on_mcu_data;     // frame (or unknown bytes) received from the MCU
   Sink on_module_data;  // frame (or unknown bytes) received from the WiFi module
-  Sink on_ack;          // own command confirmed by the MCU
+  Sink on_confirmed;    // own command carried out: the MCU reported the new state
   Sink on_lost;         // own command not confirmed, or never sent because the line was busy
 
   void rx_mcu(uint8_t byte, uint32_t now) {
@@ -82,7 +82,7 @@ class GroheLink {
 
   // Queues an own command. Returns false if it cannot be sent in this mode or the queue is full.
   bool send(const std::vector<uint8_t> &frame, uint32_t now) {
-    if (mode == LINK_LISTEN || queue_.size() >= MAX_QUEUE)
+    if (mode != LINK_BRIDGE || queue_.size() >= MAX_QUEUE)
       return false;
     queue_.push_back({frame, now});
     return true;
@@ -92,7 +92,7 @@ class GroheLink {
     mcu_.poll(now, [this](const std::vector<uint8_t> &d) { from_mcu_(d); });
     module_.poll(now, [this](const std::vector<uint8_t> &d) { from_module_(d); });
 
-    if (!pending_.empty() && now - pending_ms_ > ACK_TIMEOUT_MS)
+    if (!pending_.empty() && now - pending_ms_ > REPORT_TIMEOUT_MS)
       finish_pending_(on_lost);
 
     // A valve command must not be carried out long after the user gave it.
@@ -103,9 +103,7 @@ class GroheLink {
     }
 
     // Only one own command at a time, and never into a conversation between MCU and WiFi module.
-    if (queue_.empty() || !pending_.empty() || !mcu_.idle(now, QUIET_MS))
-      return;
-    if (mode == LINK_BRIDGE && !module_.idle(now, QUIET_MS))
+    if (queue_.empty() || !pending_.empty() || !mcu_.idle(now, QUIET_MS) || !module_.idle(now, QUIET_MS))
       return;
     pending_ = std::move(queue_.front().frame);
     pending_ms_ = now;
@@ -115,8 +113,9 @@ class GroheLink {
 
  protected:
   static constexpr size_t MAX_QUEUE = 8;
-  static constexpr uint32_t QUIET_MS = 100;
-  static constexpr uint32_t ACK_TIMEOUT_MS = 1000;
+  // The WiFi module took up to 600 ms to acknowledge a report
+  static constexpr uint32_t QUIET_MS = 700;
+  static constexpr uint32_t REPORT_TIMEOUT_MS = 1000;
   static constexpr uint32_t MAX_WAIT_MS = 10000;
 
   struct Queued {
@@ -125,13 +124,13 @@ class GroheLink {
   };
 
   void from_mcu_(const std::vector<uint8_t> &data) {
-    const bool own_ack = is_own_ack_(data);
-    // The WiFi module never sent this command, so it must not see the answer to it.
-    if (mode == LINK_BRIDGE && !own_ack)
+    // Reports caused by own commands are passed on as well: the WiFi module has to acknowledge them,
+    // and this is how the cloud learns the new state.
+    if (mode == LINK_BRIDGE)
       write_module(data);
     on_mcu_data(data);
-    if (own_ack)
-      finish_pending_(on_ack);
+    if (is_own_report_(data))
+      finish_pending_(on_confirmed);
   }
 
   void from_module_(const std::vector<uint8_t> &data) {
@@ -140,10 +139,13 @@ class GroheLink {
     on_module_data(data);
   }
 
-  bool is_own_ack_(const std::vector<uint8_t> &data) const {
-    GroheFrame ack, cmd;
-    return !pending_.empty() && parse_frame(data, ack) && parse_frame(pending_, cmd) && ack.is_ack() &&
-           ack.msg_type == cmd.msg_type && ack.seq == cmd.seq;
+  // The MCU does not acknowledge a command, it reports the new state with the content of the command.
+  bool is_own_report_(const std::vector<uint8_t> &data) const {
+    GroheFrame report, cmd;
+    return !pending_.empty() && parse_frame(data, report) && parse_frame(pending_, cmd) &&
+           report.flags == FLAG_REPORT && report.msg_type == cmd.msg_type &&
+           report.payload.size() == cmd.payload.size() && cmd.payload.size() > PAY_CONTENT &&
+           std::equal(cmd.payload.begin() + PAY_CONTENT, cmd.payload.end(), report.payload.begin() + PAY_CONTENT);
   }
 
   void finish_pending_(const Sink &sink) {

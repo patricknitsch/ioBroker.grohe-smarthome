@@ -1,5 +1,6 @@
 #include "grohe_sense_guard.h"
 #include "esphome/core/hal.h"
+#include <algorithm>
 
 namespace esphome {
 namespace grohe_sense_guard {
@@ -16,7 +17,7 @@ void GroheSenseGuard::setup() {
     // Commands of the app: the reference for the frames built here
     ESP_LOGD(TAG, "WiFi module -> MCU: %s", to_hex_(d).c_str());
   };
-  link_.on_ack = [this](const std::vector<uint8_t> &d) { handle_ack_(d); };
+  link_.on_confirmed = [](const std::vector<uint8_t> &) { ESP_LOGI(TAG, "Command confirmed by the MCU"); };
   link_.on_lost = [](const std::vector<uint8_t> &d) {
     ESP_LOGW(TAG, "Command not confirmed by the MCU: %s", to_hex_(d).c_str());
   };
@@ -25,16 +26,8 @@ void GroheSenseGuard::setup() {
 }
 
 void GroheSenseGuard::dump_config() {
-  static const char *const MODE_NAMES[] = {"listen", "bridge", "standalone"};
+  static const char *const MODE_NAMES[] = {"listen", "bridge"};
   ESP_LOGCONFIG(TAG, "Grohe Sense Guard:\n  Mode: %s", MODE_NAMES[link_.mode]);
-}
-
-void GroheSenseGuard::request_status() {
-  ESP_LOGI(TAG, "CMD: request status");
-  // Send a minimal STATUS read request to ask MCU for current state.
-  std::vector<uint8_t> data(7, 0x00);
-  data[PAY_SEQ] = next_seq_();
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_READ, data));
 }
 
 void GroheSenseGuard::loop() {
@@ -67,21 +60,13 @@ void GroheSenseGuard::process_frame_(const std::vector<uint8_t> &raw) {
   // Publish to raw sensors + fire callbacks for every frame
   publish_raw_frame_(frame, raw);
 
-  if (frame.is_ack()) {
-    ESP_LOGD(TAG, "ACK: type=0x%02X seq=%u", frame.msg_type, frame.seq);
-    return;
-  }
-
   switch (frame.msg_type) {
     case MSG_INFO:      handle_info_(frame);    break;
     case MSG_STATUS:    handle_status_(frame);  break;
     case MSG_CONFIG:
     case MSG_CONFIG_RESP: handle_config_(frame); break;
-    case MSG_HEARTBEAT:
-      ESP_LOGD(TAG, "Heartbeat seq=%u", frame.seq);
-      break;
-    case MSG_WATER_DATA:
-      handle_water_data_(frame);
+    case MSG_TIME:        // request, answered by the WiFi module
+    case MSG_WATER_DATA:  // content not decoded yet, see the log
       break;
     default:
       ESP_LOGW(TAG, "UNKNOWN type=0x%02X flags=0x%02X seq=%u payload: %s",
@@ -99,7 +84,7 @@ void GroheSenseGuard::process_frame_(const std::vector<uint8_t> &raw) {
 
 void GroheSenseGuard::handle_info_(const GroheFrame &f) {
   // ASCII identifier starts at payload[13] (after fixed header fields)
-  // "^1Z16010C186E000200040004" = firmware/serial string
+  // Printable text with firmware version and serial number, starts with "^1Z"
   if (firmware_version_ && f.payload.size() >= 14) {
     std::string ver;
     for (size_t i = 13; i < f.payload.size(); i++) {
@@ -107,7 +92,8 @@ void GroheSenseGuard::handle_info_(const GroheFrame &f) {
       if (b == 0x00) break;
       if (b >= 0x20 && b < 0x7F) ver += static_cast<char>(b);
     }
-    if (!ver.empty()) {
+    // Frames of this type without an identifier also exist, their data can look like a few letters
+    if (ver.size() >= 8) {
       ESP_LOGI(TAG, "Firmware/ID: %s", ver.c_str());
       firmware_version_->publish_state(ver);
     }
@@ -115,54 +101,26 @@ void GroheSenseGuard::handle_info_(const GroheFrame &f) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Status packet (valve, snooze, pressure test)
+// Status packet (valve, pressure test)
 // ─────────────────────────────────────────────────────────────────────────────
-
-void GroheSenseGuard::handle_water_data_(const GroheFrame &f) {
-  // Periodic MCU heartbeat (type=0x03). Counter byte increments each frame.
-  // Only answered if there is no WiFi module which does it: two answers confuse the MCU.
-  if (link_.mode != LINK_STANDALONE) return;
-  // The MCU answers a type=0x03 frame with another one. Without a limit this would go back and forth forever.
-  const uint32_t now = millis();
-  if (last_echo_ms_ != 0 && now - last_echo_ms_ < 1000) return;
-  last_echo_ms_ = now;
-
-  const auto &p = f.payload;
-  uint8_t counter = p.empty() ? 0x01 : p.back();
-  ESP_LOGD(TAG, "WaterData heartbeat counter=0x%02X – echoing back", counter);
-
-  // Echo: same payload format the MCU sent, counter unchanged
-  std::vector<uint8_t> reply(p.size(), 0x00);
-  if (!reply.empty()) reply.back() = counter;
-  // Not queued: the MCU does not confirm it with an ACK
-  this->write_array(build_frame(dev_addr_, MSG_WATER_DATA, FLAG_READ, reply));
-}
 
 void GroheSenseGuard::handle_status_(const GroheFrame &f) {
   const auto &p = f.payload;
 
-  if (p.size() <= STATUS_SNOOZE) {
+  if (p.size() < STATUS_SIZE) {
     ESP_LOGW(TAG, "Status packet too short: %u", (unsigned)p.size());
     return;
   }
 
-  // Cache for use as write template (mirrors CONFIG cache pattern)
   last_status_payload_ = p;
+  command_counter_ = p[STATUS_COUNTER];
 
   bool ptest  = (p[STATUS_PRESSURE_TEST] == 0x08);
   bool vopen  = (p[STATUS_VALVE_STATE]   == 0x01);
-  // Snooze is encoded in both flags bit 1 (0x02) and payload[STATUS_SNOOZE].
-  // Use flags as primary since it appears in every status frame.
-  bool snooze = (f.flags & 0x02) || (p[STATUS_SNOOZE] == 0x01);
 
-  ESP_LOGI(TAG, "Status: valve=%s snooze=%s pressure_test=%s flags=0x%02X",
-           vopen ? "OPEN" : "CLOSED",
-           snooze ? "ON" : "OFF",
-           ptest ? "RUNNING" : "idle",
-           f.flags);
+  ESP_LOGI(TAG, "Status: valve=%s pressure_test=%s", vopen ? "OPEN" : "CLOSED", ptest ? "RUNNING" : "idle");
 
   if (valve_open_)    valve_open_->publish_state(vopen);
-  if (snooze_active_) snooze_active_->publish_state(snooze);
   if (pressure_test_) pressure_test_->publish_state(ptest);
 }
 
@@ -203,85 +161,30 @@ void GroheSenseGuard::handle_config_(const GroheFrame &f) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Command: Valve open
+// Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Build a write-STATUS payload from the last received STATUS, changing only
-// the requested fields. Returns false if no STATUS has been cached yet.
-bool GroheSenseGuard::build_status_cmd_(std::vector<uint8_t> &payload,
-                                         int valve,   // -1=keep, 0=close, 1=open
-                                         int snooze,  // -1=keep, 0=off, 1=on
-                                         uint16_t snooze_min) {
-  if (last_status_payload_.size() <= STATUS_SNOOZE) {
-    // The frame always carries valve and snooze together: without the current valve state,
-    // changing the snooze would also move the valve.
-    if (valve < 0) {
-      ESP_LOGW(TAG, "Command ignored: no STATUS received yet, current valve state unknown");
-      return false;
-    }
-    // Default matching the observed app frames, which all had payload[12]=0x01 (snooze).
-    // Not cached, so that it is never mistaken for the real state of the device.
-    ESP_LOGW(TAG, "No STATUS received yet, using the default frame; this may also start the snooze");
-    payload.assign(16, 0x00);
-    payload[STATUS_SNOOZE] = 0x01;
+// Turns the payload of a report of the MCU into one of a command, as the WiFi module sends it.
+static void make_command(std::vector<uint8_t> &payload) {
+  std::fill(payload.begin(), payload.begin() + PAY_CONTENT, 0x00);
+  payload[PAY_ORIGIN] = 0x01;
+}
+
+void GroheSenseGuard::valve_open() { send_valve_(true); }
+void GroheSenseGuard::valve_close() { send_valve_(false); }
+
+void GroheSenseGuard::send_valve_(bool open) {
+  ESP_LOGI(TAG, "CMD: valve %s", open ? "open" : "close");
+  std::vector<uint8_t> payload = last_status_payload_;
+  if (payload.empty()) {
+    // No report received yet: the frame which the app sent for a valve command
+    payload.assign(STATUS_SIZE, 0x00);
     payload[15] = 0x02;
-  } else {
-    payload = last_status_payload_;
   }
-  payload[PAY_SEQ] = next_seq_();
-  // App write commands always use payload[5]=0x00, payload[6]=0x07.
-  // The MCU uses [5]=0x01, [6]=0x00 in broadcasts — override for commands.
-  payload[5] = 0x00;
-  payload[6] = 0x07;
-  if (valve  >= 0) payload[STATUS_VALVE_STATE] = valve  ? 0x01 : 0x00;
-  if (snooze >= 0) {
-    payload[STATUS_SNOOZE] = snooze ? 0x01 : 0x00;
-    if (snooze && payload.size() > STATUS_SNOOZE + 2) {
-      payload[STATUS_SNOOZE + 1] = static_cast<uint8_t>(snooze_min & 0xFF);
-      payload[STATUS_SNOOZE + 2] = static_cast<uint8_t>(snooze_min >> 8);
-    }
-  }
-  return true;
-}
-
-void GroheSenseGuard::valve_open() {
-  ESP_LOGI(TAG, "CMD: valve open");
-  std::vector<uint8_t> data;
-  if (!build_status_cmd_(data, 1, -1)) return;
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data));
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Command: Valve close
-// ─────────────────────────────────────────────────────────────────────────────
-
-void GroheSenseGuard::valve_close() {
-  ESP_LOGI(TAG, "CMD: valve close");
-  std::vector<uint8_t> data;
-  if (!build_status_cmd_(data, 0, -1)) return;
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data));
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Command: Snooze start
-// ─────────────────────────────────────────────────────────────────────────────
-
-void GroheSenseGuard::snooze_start(uint16_t duration_minutes) {
-  ESP_LOGI(TAG, "CMD: snooze start %u min", duration_minutes);
-  std::vector<uint8_t> data;
-  if (!build_status_cmd_(data, -1, 1, duration_minutes)) return;
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data));
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Command: Snooze stop
-// ─────────────────────────────────────────────────────────────────────────────
-
-void GroheSenseGuard::snooze_stop() {
-  ESP_LOGI(TAG, "CMD: snooze stop");
-  std::vector<uint8_t> data;
-  if (!build_status_cmd_(data, -1, 0)) return;
-  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_WRITE, data));
+  make_command(payload);
+  payload[STATUS_VALVE_STATE] = open ? 0x01 : 0x00;
+  payload[STATUS_COUNTER] = ++command_counter_;
+  send_frame_(build_frame(dev_addr_, MSG_STATUS, FLAG_COMMAND, payload));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -290,16 +193,14 @@ void GroheSenseGuard::snooze_stop() {
 
 void GroheSenseGuard::set_sprinkler(uint16_t start_min, uint16_t stop_min, bool days[7]) {
   if (last_config_payload_.size() <= CFG_SPRINKLER_SUN) {
-    ESP_LOGW(TAG, "Config not received yet (size=%u, need>%u) – trigger a config read first",
+    ESP_LOGW(TAG, "Config not received yet (size=%u, need>%u) – change a setting in the app first",
              (unsigned)last_config_payload_.size(), (unsigned)CFG_SPRINKLER_SUN);
     return;
   }
 
   // Modify a copy of the last known config
   std::vector<uint8_t> payload = last_config_payload_;
-  payload[PAY_SEQ] = next_seq_();
-  payload[5] = 0x00;
-  payload[6] = 0x07; // app write commands always set this byte
+  make_command(payload);
   payload[CFG_SPRINKLER_START]     = start_min >> 8;      // big-endian
   payload[CFG_SPRINKLER_START + 1] = start_min & 0xFF;
   payload[CFG_SPRINKLER_STOP]      = stop_min >> 8;
@@ -311,7 +212,7 @@ void GroheSenseGuard::set_sprinkler(uint16_t start_min, uint16_t stop_min, bool 
            start_min / 60, start_min % 60,
            stop_min  / 60, stop_min  % 60);
 
-  send_frame_(build_frame(dev_addr_, MSG_CONFIG, FLAG_WRITE, payload));
+  send_frame_(build_frame(dev_addr_, MSG_CONFIG, FLAG_COMMAND, payload));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -358,23 +259,10 @@ void GroheSenseGuard::publish_raw_frame_(const GroheFrame &f,
 }
 
 void GroheSenseGuard::send_frame_(const std::vector<uint8_t> &frame) {
-  if (link_.mode == LINK_LISTEN) {
-    ESP_LOGW(TAG, "Command ignored: mode is listen");
+  if (link_.mode != LINK_BRIDGE) {
+    ESP_LOGW(TAG, "Command ignored: only possible with mode: bridge");
   } else if (!link_.send(frame, millis())) {
     ESP_LOGW(TAG, "Command ignored: too many commands waiting");
-  }
-}
-
-void GroheSenseGuard::handle_ack_(const std::vector<uint8_t> &raw) {
-  GroheFrame cmd;
-  if (!parse_frame(raw, cmd)) return;
-  ESP_LOGI(TAG, "Command confirmed: type=0x%02X seq=%u", cmd.msg_type, cmd.seq);
-  // Keep the template current until the next STATUS arrives: otherwise "pause" right after
-  // "close valve" would send the old valve state and open it again.
-  if (cmd.msg_type == MSG_STATUS && cmd.payload.size() > STATUS_SNOOZE &&
-      last_status_payload_.size() > STATUS_SNOOZE) {
-    last_status_payload_[STATUS_VALVE_STATE] = cmd.payload[STATUS_VALVE_STATE];
-    last_status_payload_[STATUS_SNOOZE] = cmd.payload[STATUS_SNOOZE];
   }
 }
 

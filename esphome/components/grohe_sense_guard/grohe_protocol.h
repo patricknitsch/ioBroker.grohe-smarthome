@@ -19,25 +19,25 @@ static const uint8_t MSG_INFO          = 0x01;
 static const uint8_t MSG_WATER_DATA    = 0x03;
 static const uint8_t MSG_CONFIG        = 0x04;
 static const uint8_t MSG_STATUS        = 0x05;
-static const uint8_t MSG_HEARTBEAT     = 0x06;
+static const uint8_t MSG_TIME          = 0x06;
 static const uint8_t MSG_CONFIG_RESP   = 0x0C;
 
-// Flags
-static const uint8_t FLAG_READ         = 0x20;
-// Note: 0x20 is used for BOTH reads (MCU broadcasts) and writes (app commands).
-// The MCU distinguishes commands from broadcasts via payload[6]=0x07 in write frames.
-static const uint8_t FLAG_WRITE        = 0x20;
-// Set in the short frame with which the MCU confirms a command (flags 0x21).
-static const uint8_t FLAG_ACK          = 0x01;
+// Flags. Measured on both lines at the same time, see "Protocol" in esphome/README.md.
+static const uint8_t FLAG_REPORT       = 0x20;  // MCU -> WiFi module, numbered, answered with an ACK
+static const uint8_t FLAG_ACK          = 0x21;  // WiFi module -> MCU, repeats type and number of the report
+static const uint8_t FLAG_COMMAND      = 0x22;  // WiFi module -> MCU, number is always 0
 
 // Payload offsets (relative to start of payload, after flags byte)
 // Payload layout: 00 00 [seq] [data...]
 static const uint8_t PAY_SEQ           = 2;  // sequence number
+static const uint8_t PAY_ORIGIN        = 5;  // 01 00 = sent by the WiFi module, 00 07 = sent by the MCU
+static const uint8_t PAY_CONTENT       = 7;  // from here on, a report repeats the command which caused it
 
 // Status packet (MSG_STATUS) payload offsets
 static const uint8_t STATUS_PRESSURE_TEST = 3;  // 0x08 = pressure test running
 static const uint8_t STATUS_VALVE_STATE   = 7;  // 0x01 = open, 0x00 = closed
-static const uint8_t STATUS_SNOOZE        = 12; // 0x01 = active
+static const uint8_t STATUS_COUNTER       = 12; // incremented by the WiFi module with every command
+static const uint8_t STATUS_SIZE          = 16;
 
 // Config packet (MSG_CONFIG) payload offsets
 static const uint8_t CFG_TIMESTAMP    = 11; // uint32 LE, Unix timestamp
@@ -63,10 +63,6 @@ struct GroheFrame {
   uint8_t  seq{0};
   std::vector<uint8_t> payload; // full payload incl. 00 00 seq prefix
   bool     valid{false};
-
-  bool is_ack() const {
-    return (msg_type == MSG_STATUS || msg_type == MSG_CONFIG) && (flags & FLAG_ACK) != 0;
-  }
 };
 
 // Total length of the frame starting at buf[start] (first 0x68 up to the stop byte),

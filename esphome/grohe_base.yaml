@@ -53,10 +53,6 @@ binary_sensor:
       name: "Grohe Ventil offen"
       device_class: opening
 
-    snooze_active:
-      name: "Grohe Pause aktiv"
-      device_class: running
-
     pressure_test:
       name: "Grohe Drucktest läuft"
       device_class: running

@@ -25,7 +25,6 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
 
   // ── Sensor setters (called from sensor.py / binary_sensor.py) ────────────
   void set_valve_open(binary_sensor::BinarySensor *s)   { valve_open_ = s; }
-  void set_snooze_active(binary_sensor::BinarySensor *s) { snooze_active_ = s; }
   void set_pressure_test(binary_sensor::BinarySensor *s) { pressure_test_ = s; }
 
   void set_sprinkler_monday(binary_sensor::BinarySensor *s)    { sprinkler_days_[0] = s; }
@@ -60,11 +59,8 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
   // ── Command API ──────────────────────────────────────────────────────────
   void valve_open();
   void valve_close();
-  void snooze_start(uint16_t duration_minutes);
-  void snooze_stop();
   void set_sprinkler(uint16_t start_min, uint16_t stop_min, bool days[7]);
   void sprinkler_off();
-  void request_status();
 
  protected:
   // ── Transport ────────────────────────────────────────────────────────────
@@ -74,8 +70,7 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
 
   // ── Last known device address ────────────────────────────────────────────
   uint8_t dev_addr_[6]{0x99, 0x99, 0x99, 0x99, 0x99, 0x99};
-  uint8_t tx_seq_{0x01}; // outgoing sequence counter (start at 1, matching observed app frames)
-  uint32_t last_echo_ms_{0};
+  uint8_t command_counter_{0};
 
   // ── Last known config/status payloads (used for partial writes) ─────────
   std::vector<uint8_t> last_config_payload_;
@@ -83,7 +78,6 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
 
   // ── Sensors ─────────────────────────────────────────────────────────────
   binary_sensor::BinarySensor *valve_open_{nullptr};
-  binary_sensor::BinarySensor *snooze_active_{nullptr};
   binary_sensor::BinarySensor *pressure_test_{nullptr};
   binary_sensor::BinarySensor *sprinkler_days_[7]{};
   sensor::Sensor *sprinkler_start_{nullptr};
@@ -96,15 +90,11 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
 
   // ── Internal helpers ─────────────────────────────────────────────────────
   void process_frame_(const std::vector<uint8_t> &raw);
-  void handle_ack_(const std::vector<uint8_t> &cmd);
   void handle_info_(const GroheFrame &f);
-  void handle_water_data_(const GroheFrame &f);
   void handle_status_(const GroheFrame &f);
   void handle_config_(const GroheFrame &f);
-  bool build_status_cmd_(std::vector<uint8_t> &payload, int valve, int snooze,
-                          uint16_t snooze_min = 0);
+  void send_valve_(bool open);
   void send_frame_(const std::vector<uint8_t> &frame);
-  uint8_t next_seq_() { return tx_seq_++; }
 
   // Convert a byte vector to a hex string like "FE FE 68 ..."
   static std::string to_hex_(const std::vector<uint8_t> &data);
