@@ -93,21 +93,24 @@ The payload starts with `00 00 <number>`; numbers are big-endian.
 
 | Type | Content |
 |---|---|
-| `01` | flags `00`: firmware and serial number as text. Flags `20`: measurement every 15 minutes. Bytes 11–14: time, 17–18: interval (900 s), 23–24: pressure in 0.1 bar, 25–26: temperature in 0.1 °C |
-| `02` | request for the network data, answered with the MAC address |
-| `03` | from the MCU: measurements, not decoded. From the WiFi module (flags `00`): last byte `01`, `02`, `03` while it connects |
+| `01` | flags `00`: firmware and serial number as text. Flags `20`: measurement every 15 minutes. Bytes 11–14: time, 17–18: interval (900 s), 21–22: current flow in 0.1 l/min, 23–24: pressure in 0.1 bar, 25–26: temperature in 0.1 °C |
+| `02` | flags `00`: request for the network data, answered with the MAC address. Flags `20`: finished withdrawals, sent every 15 minutes before the measurement, only if there were any. Bytes 7–8: number of records, then 22 bytes each: start and end (8 bytes each, local time), volume in 0.1 l (4 bytes), flow in 0.1 l/min, probably the peak (2 bytes) |
+| `03` | from the MCU: not decoded, seen after a start with the time of the start in bytes 11–14. From the WiFi module (flags `00`): last byte `01`, `02`, `03` while it connects |
 | `04` | configuration. Bytes 71–72: withdrawal limit in litres, 62–63: the same limit × 37.5, 73–76 and 77–83: sprinkler times and days |
 | `05` | status. Byte 7: valve, byte 12: counter of the app commands (0 to 4) |
 | `06` | time: Unix timestamp (UTC) and time zone offset in minutes |
 
 ## Open questions
 
-- Snooze (pause) was not seen on the line in two tests with the app, the second one before the water was connected.
-- The pipe check of the app arrives as "valve closed" with the next counter value. How the MCU tells it from a
+- Snooze (pause) was not seen on the line in five tests, started in the app or by the adapter, two of them for
+  5 minutes and one of these with a withdrawal while it was active. Whether and how it reaches the MCU is not known.
+- The pipe check needs a closed valve. Started in the app or by the adapter (`measure_now`), it arrives as "valve
+  closed" with the next counter value. How the MCU tells it from a
   repeated close command, and where the result is, is not known.
 - The counter does not always continue in order. The MCU accepted a command with an unchanged counter which
   changed the valve state.
-- Content of the reports of type `03` and the flow.
+- Content of the reports of type `03`.
+- Accuracy of the volumes: a test with about 1 l was reported as 0.9 l.
 - Operation without the WiFi module: the ESP32 would have to announce the connection, answer the requests
   and acknowledge the reports.
 

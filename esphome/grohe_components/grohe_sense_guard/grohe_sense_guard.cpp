@@ -69,7 +69,10 @@ void GroheSenseGuard::process_frame_(const std::vector<uint8_t> &raw) {
     case MSG_STATUS:    handle_status_(frame);  break;
     case MSG_CONFIG:
     case MSG_CONFIG_RESP: handle_config_(frame); break;
-    case MSG_NETWORK:     // request, answered by the WiFi module
+    case MSG_NETWORK:
+      // Without FLAG_REPORT it is a request, answered by the WiFi module
+      if (frame.flags == FLAG_REPORT) handle_withdrawals_(frame);
+      break;
     case MSG_TIME:        // request, answered by the WiFi module
     case MSG_WATER_DATA:  // content not decoded yet, see the log
       break;
@@ -115,9 +118,36 @@ void GroheSenseGuard::handle_measurement_(const GroheFrame &f) {
   }
   const float pressure = read_u16(f.payload, MEAS_PRESSURE) / 10.0f;
   const float temperature = read_u16(f.payload, MEAS_TEMPERATURE) / 10.0f;
-  ESP_LOGI(TAG, "Measurement: %.1f bar, %.1f °C", pressure, temperature);
+  const float flow = read_u16(f.payload, MEAS_FLOW) / 10.0f;
+  ESP_LOGI(TAG, "Measurement: %.1f bar, %.1f °C, %.1f l/min", pressure, temperature, flow);
+  if (flow_)        flow_->publish_state(flow);
   if (pressure_)    pressure_->publish_state(pressure);
   if (temperature_) temperature_->publish_state(temperature);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Finished withdrawals (sent together with the measurement)
+// ─────────────────────────────────────────────────────────────────────────────
+
+void GroheSenseGuard::handle_withdrawals_(const GroheFrame &f) {
+  std::vector<Withdrawal> withdrawals;
+  if (!parse_withdrawals(f.payload, withdrawals)) {
+    ESP_LOGW(TAG, "Unexpected size of the withdrawal report: %u", (unsigned)f.payload.size());
+    return;
+  }
+  // The MCU repeats a report that was not acknowledged in time: do not count it twice
+  if (f.payload == last_withdrawal_payload_) return;
+  last_withdrawal_payload_ = f.payload;
+
+  for (const auto &w : withdrawals) {
+    const float volume = w.volume / 10.0f, max_flow = w.max_flow / 10.0f;
+    ESP_LOGI(TAG, "Withdrawal: %.1f l in %u s, max. %.1f l/min", volume, (unsigned)w.duration, max_flow);
+    water_total_dl_ += w.volume;
+    if (withdrawal_volume_)   withdrawal_volume_->publish_state(volume);
+    if (withdrawal_duration_) withdrawal_duration_->publish_state(w.duration);
+    if (withdrawal_max_flow_) withdrawal_max_flow_->publish_state(max_flow);
+  }
+  if (water_total_) water_total_->publish_state(water_total_dl_ / 10.0f);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

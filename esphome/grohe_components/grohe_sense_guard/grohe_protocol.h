@@ -16,7 +16,7 @@ static const uint8_t GROHE_CTRL        = 0x1F;
 
 // Message types
 static const uint8_t MSG_INFO          = 0x01;
-static const uint8_t MSG_NETWORK       = 0x02;
+static const uint8_t MSG_NETWORK       = 0x02;  // with FLAG_REPORT: finished withdrawals
 static const uint8_t MSG_WATER_DATA    = 0x03;
 static const uint8_t MSG_CONFIG        = 0x04;
 static const uint8_t MSG_STATUS        = 0x05;
@@ -35,9 +35,15 @@ static const uint8_t PAY_ORIGIN        = 5;  // 01 00 = sent by the WiFi module,
 static const uint8_t PAY_CONTENT       = 7;  // from here on, a report repeats the command which caused it
 
 // Measurement (MSG_INFO with FLAG_REPORT) payload offsets, all uint16 BE
+static const uint8_t MEAS_FLOW         = 21; // 0.1 l/min, at the moment of the report
 static const uint8_t MEAS_PRESSURE     = 23; // 0.1 bar
 static const uint8_t MEAS_TEMPERATURE  = 25; // 0.1 °C
 static const uint8_t MEAS_SIZE         = 27;
+
+// Withdrawals (MSG_NETWORK with FLAG_REPORT): number of records, then the records
+static const uint8_t WITHDRAWAL_COUNT  = 7;  // uint16 BE
+static const uint8_t WITHDRAWAL_FIRST  = 9;
+static const uint8_t WITHDRAWAL_SIZE   = 22; // start and end (uint64 BE, local time), volume (uint32 BE), flow (uint16 BE)
 
 // Status packet (MSG_STATUS) payload offsets
 static const uint8_t STATUS_VALVE_STATE   = 7;  // 0x01 = open, 0x00 = closed
@@ -63,6 +69,31 @@ static const uint8_t CFG_SPRINKLER_SUN  = 83;
 
 inline uint16_t read_u16(const std::vector<uint8_t> &data, size_t offset) {
   return static_cast<uint16_t>((data[offset] << 8) | data[offset + 1]);
+}
+
+inline uint32_t read_u32(const std::vector<uint8_t> &data, size_t offset) {
+  return (static_cast<uint32_t>(read_u16(data, offset)) << 16) | read_u16(data, offset + 2);
+}
+
+struct Withdrawal {
+  uint32_t duration;  // s
+  uint32_t volume;    // 0.1 l
+  uint16_t max_flow;  // 0.1 l/min
+};
+
+// Returns false if the payload does not have the size which its number of records requires.
+inline bool parse_withdrawals(const std::vector<uint8_t> &payload, std::vector<Withdrawal> &out) {
+  out.clear();
+  if (payload.size() < WITHDRAWAL_FIRST) return false;
+  const size_t count = read_u16(payload, WITHDRAWAL_COUNT);
+  if (payload.size() != WITHDRAWAL_FIRST + count * WITHDRAWAL_SIZE) return false;
+  for (size_t pos = WITHDRAWAL_FIRST; pos < payload.size(); pos += WITHDRAWAL_SIZE) {
+    // The upper halves of the timestamps are always 0
+    const uint32_t start = read_u32(payload, pos + 4), end = read_u32(payload, pos + 12);
+    // The clock of the device can be set back during a withdrawal
+    out.push_back({end >= start ? end - start : 0, read_u32(payload, pos + 16), read_u16(payload, pos + 20)});
+  }
+  return true;
 }
 
 struct GroheFrame {

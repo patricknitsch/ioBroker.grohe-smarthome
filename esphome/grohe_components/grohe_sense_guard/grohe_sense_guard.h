@@ -27,6 +27,11 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
   void set_valve_open(binary_sensor::BinarySensor *s)   { valve_open_ = s; }
   void set_pressure(sensor::Sensor *s)         { pressure_ = s; }
   void set_temperature(sensor::Sensor *s)      { temperature_ = s; }
+  void set_flow(sensor::Sensor *s)             { flow_ = s; }
+  void set_water_total(sensor::Sensor *s)      { water_total_ = s; }
+  void set_withdrawal_volume(sensor::Sensor *s)   { withdrawal_volume_ = s; }
+  void set_withdrawal_duration(sensor::Sensor *s) { withdrawal_duration_ = s; }
+  void set_withdrawal_max_flow(sensor::Sensor *s) { withdrawal_max_flow_ = s; }
   void set_withdrawal_limit(sensor::Sensor *s) { withdrawal_limit_ = s; }
 
   void set_sprinkler_monday(binary_sensor::BinarySensor *s)    { sprinkler_days_[0] = s; }
@@ -78,10 +83,19 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
   std::vector<uint8_t> last_config_payload_;
   std::vector<uint8_t> last_status_payload_;
 
+  // ── Water consumption since the start of the ESP32 ───────────────────────
+  std::vector<uint8_t> last_withdrawal_payload_;
+  uint32_t water_total_dl_{0};  // 0.1 l
+
   // ── Sensors ─────────────────────────────────────────────────────────────
   binary_sensor::BinarySensor *valve_open_{nullptr};
   sensor::Sensor *pressure_{nullptr};
   sensor::Sensor *temperature_{nullptr};
+  sensor::Sensor *flow_{nullptr};
+  sensor::Sensor *water_total_{nullptr};
+  sensor::Sensor *withdrawal_volume_{nullptr};
+  sensor::Sensor *withdrawal_duration_{nullptr};
+  sensor::Sensor *withdrawal_max_flow_{nullptr};
   sensor::Sensor *withdrawal_limit_{nullptr};
   binary_sensor::BinarySensor *sprinkler_days_[7]{};
   sensor::Sensor *sprinkler_start_{nullptr};
@@ -96,6 +110,7 @@ class GroheSenseGuard : public Component, public uart::UARTDevice {
   void process_frame_(const std::vector<uint8_t> &raw);
   void handle_info_(const GroheFrame &f);
   void handle_measurement_(const GroheFrame &f);
+  void handle_withdrawals_(const GroheFrame &f);
   void handle_status_(const GroheFrame &f);
   void handle_config_(const GroheFrame &f);
   void send_valve_(bool open);

@@ -79,6 +79,24 @@ sensor:
     temperature:
       name: "Grohe Wassertemperatur"
 
+    # Momentanwert, nur alle 15 Minuten
+    flow:
+      name: "Grohe Durchfluss"
+
+    # Summe der gemeldeten Entnahmen seit dem Start des ESP32
+    water_total:
+      name: "Grohe Wasserverbrauch"
+
+    # Letzte abgeschlossene Entnahme, gemeldet alle 15 Minuten
+    withdrawal_volume:
+      name: "Grohe Letzte Entnahme"
+
+    withdrawal_duration:
+      name: "Grohe Letzte Entnahme Dauer"
+
+    withdrawal_max_flow:
+      name: "Grohe Letzte Entnahme Spitzendurchfluss"
+
     withdrawal_limit:
       name: "Grohe Entnahmelimit"
 

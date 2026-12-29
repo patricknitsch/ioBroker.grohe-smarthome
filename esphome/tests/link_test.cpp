@@ -142,8 +142,31 @@ static void test_captured_measurement() {
                      0x24, 0xE0, 0x00, 0x00, 0x03, 0x84, 0x00, 0x01, 0x00, 0x00, 0x00, 0x31, 0x00, 0x7D, 0x3B, 0x16};
   GroheFrame frame;
   CHECK(parse_frame(raw, frame) && frame.flags == FLAG_REPORT && frame.payload.size() == MEAS_SIZE);
+  CHECK(read_u16(frame.payload, MEAS_FLOW) == 0);
   CHECK(read_u16(frame.payload, MEAS_PRESSURE) == 49);
   CHECK(read_u16(frame.payload, MEAS_TEMPERATURE) == 125);
+}
+
+static void test_captured_withdrawals() {
+  // The last one was a test with about 1 l
+  const Bytes raw = {0xFE, 0xFE, 0xFE, 0xFE, 0x68, 0x99, 0x99, 0x99, 0x99, 0x99, 0x99, 0x68, 0x1F, 0x50, 0x00, 0x00, 0x50,
+                     0x0C, 0x61, 0x02, 0x20, 0x00, 0x00, 0x15, 0x00, 0x00, 0x00, 0x07, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00,
+                     0x6B, 0x34, 0x40, 0xC5, 0x00, 0x00, 0x00, 0x00, 0x6B, 0x34, 0x40, 0xDD, 0x00, 0x00, 0x00, 0x0D, 0x00,
+                     0x33, 0x00, 0x00, 0x00, 0x00, 0x6B, 0x34, 0x40, 0xF6, 0x00, 0x00, 0x00, 0x00, 0x6B, 0x34, 0x40, 0xF7,
+                     0x00, 0x00, 0x00, 0x02, 0x00, 0x81, 0x00, 0x00, 0x00, 0x00, 0x6B, 0x34, 0x43, 0x5C, 0x00, 0x00, 0x00,
+                     0x00, 0x6B, 0x34, 0x43, 0x67, 0x00, 0x00, 0x00, 0x09, 0x00, 0x32, 0x63, 0x16};
+  GroheFrame frame;
+  std::vector<Withdrawal> w;
+  CHECK(parse_frame(raw, frame) && frame.msg_type == MSG_NETWORK && frame.flags == FLAG_REPORT);
+  CHECK(parse_withdrawals(frame.payload, w) && w.size() == 3);
+  CHECK(w[0].duration == 24 && w[0].volume == 13 && w[0].max_flow == 51);
+  CHECK(w[1].duration == 1 && w[1].volume == 2 && w[1].max_flow == 129);
+  CHECK(w[2].duration == 11 && w[2].volume == 9 && w[2].max_flow == 50);
+  // The number of records must match the size
+  for (size_t n = 0; n < frame.payload.size(); n++)
+    CHECK(!parse_withdrawals(Bytes(frame.payload.begin(), frame.payload.begin() + n), w));
+  frame.payload[WITHDRAWAL_COUNT] = 0xFF;
+  CHECK(!parse_withdrawals(frame.payload, w) && w.empty());
 }
 
 static void test_bridge_confirms_by_report() {
@@ -205,6 +228,7 @@ int main() {
   test_bridge_waits_for_quiet_line();
   test_captured_frames();
   test_captured_measurement();
+  test_captured_withdrawals();
   test_bridge_confirms_by_report();
   test_stale_command_is_dropped();
   test_clock_overflow();
