@@ -35,10 +35,9 @@ static const uint8_t PAY_ORIGIN        = 5;  // 01 00 = sent by the WiFi module,
 static const uint8_t PAY_CONTENT       = 7;  // from here on, a report repeats the command which caused it
 
 // Measurement (MSG_INFO with FLAG_REPORT) payload offsets, all uint16 BE
-static const uint8_t MEAS_FLOW         = 21; // 0.1 l/min, at the moment of the report
-static const uint8_t MEAS_PRESSURE     = 23; // 0.1 bar
-static const uint8_t MEAS_TEMPERATURE  = 25; // 0.1 °C
-static const uint8_t MEAS_SIZE         = 27;
+static const uint8_t MEAS_COUNT        = 19; // number of records, more than one after a report without ACK
+static const uint8_t MEAS_FIRST        = 21; // first (oldest) record
+static const uint8_t MEAS_RECORD_SIZE  = 6;  // flow in 0.1 l/min, pressure in 0.1 bar, temperature in 0.1 °C
 
 // Withdrawals (MSG_NETWORK with FLAG_REPORT): number of records, then the records
 static const uint8_t WITHDRAWAL_COUNT  = 7;  // uint16 BE
@@ -73,6 +72,22 @@ inline uint16_t read_u16(const std::vector<uint8_t> &data, size_t offset) {
 
 inline uint32_t read_u32(const std::vector<uint8_t> &data, size_t offset) {
   return (static_cast<uint32_t>(read_u16(data, offset)) << 16) | read_u16(data, offset + 2);
+}
+
+struct Measurement {
+  uint16_t flow;         // 0.1 l/min, at the moment of the measurement
+  uint16_t pressure;     // 0.1 bar
+  uint16_t temperature;  // 0.1 °C
+};
+
+// Newest record of a measurement report. Returns false if the size does not fit.
+inline bool parse_measurement(const std::vector<uint8_t> &payload, Measurement &out) {
+  if (payload.size() < MEAS_FIRST) return false;
+  const size_t count = read_u16(payload, MEAS_COUNT);
+  if (count == 0 || payload.size() != MEAS_FIRST + count * MEAS_RECORD_SIZE) return false;
+  const size_t pos = MEAS_FIRST + (count - 1) * MEAS_RECORD_SIZE;
+  out = {read_u16(payload, pos), read_u16(payload, pos + 2), read_u16(payload, pos + 4)};
+  return true;
 }
 
 struct Withdrawal {

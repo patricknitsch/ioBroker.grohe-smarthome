@@ -141,10 +141,27 @@ static void test_captured_measurement() {
                      0x0C, 0x61, 0x01, 0x20, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x6B, 0x34,
                      0x24, 0xE0, 0x00, 0x00, 0x03, 0x84, 0x00, 0x01, 0x00, 0x00, 0x00, 0x31, 0x00, 0x7D, 0x3B, 0x16};
   GroheFrame frame;
-  CHECK(parse_frame(raw, frame) && frame.flags == FLAG_REPORT && frame.payload.size() == MEAS_SIZE);
-  CHECK(read_u16(frame.payload, MEAS_FLOW) == 0);
-  CHECK(read_u16(frame.payload, MEAS_PRESSURE) == 49);
-  CHECK(read_u16(frame.payload, MEAS_TEMPERATURE) == 125);
+  CHECK(parse_frame(raw, frame) && frame.flags == FLAG_REPORT);
+  Measurement m;
+  CHECK(parse_measurement(frame.payload, m));
+  CHECK(m.flow == 0);
+  CHECK(m.pressure == 49);
+  CHECK(m.temperature == 125);
+}
+
+// The previous report was damaged on the line and not acknowledged, so the next one contained both.
+static void test_two_measurements() {
+  Bytes payload = {0x00, 0x00, 0x49, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x6B, 0x34, 0xC9, 0xD9, 0x00, 0x00,
+                   0x03, 0x84, 0x00, 0x02, 0x00, 0x00, 0x00, 0x31, 0x00, 0x6E, 0x00, 0x00, 0x00, 0x31, 0x00, 0x6E};
+  Measurement m;
+  payload[28] = 0x05;  // the captured records were identical
+  payload[30] = 0x29;
+  payload[32] = 0x73;
+  CHECK(parse_measurement(payload, m) && m.flow == 5 && m.pressure == 41 && m.temperature == 115);
+  payload.pop_back();
+  CHECK(!parse_measurement(payload, m));
+  payload.assign(MEAS_FIRST, 0x00);  // no record at all
+  CHECK(!parse_measurement(payload, m));
 }
 
 static void test_captured_withdrawals() {
@@ -243,6 +260,7 @@ int main() {
   test_bridge_waits_for_quiet_line();
   test_captured_frames();
   test_captured_measurement();
+  test_two_measurements();
   test_captured_withdrawals();
   test_bridge_confirms_by_report();
   test_inject_does_not_relay();

@@ -133,8 +133,8 @@ The payload starts with `00 00 <number>`; numbers are big-endian.
 
 | Type | Content |
 |---|---|
-| `01` | flags `00`: firmware and serial number as text. Flags `20`: measurement every 15 minutes. Bytes 11–14: time, 17–18: interval (900 s), 21–22: current flow in 0.1 l/min, 23–24: pressure in 0.1 bar, 25–26: temperature in 0.1 °C |
-| `02` | flags `00`: request for the network data, answered with the MAC address. Flags `20`: finished withdrawals, sent every 15 minutes before the measurement, only if there were any. Bytes 7–8: number of records, then 22 bytes each: start and end (8 bytes each, local time), volume in 0.1 l (4 bytes), flow in 0.1 l/min, probably the peak (2 bytes) |
+| `01` | flags `00`: firmware and serial number as text. Flags `20`: measurement every 15 minutes. Bytes 11–14: time, 17–18: interval (900 s), 19–20: number of records, then 6 bytes each, oldest first: current flow in 0.1 l/min, pressure in 0.1 bar, temperature in 0.1 °C. A report that was not acknowledged is sent again with the next one, so that this contains two records |
+| `02` | flags `00`: request for the network data, answered with the MAC address. Flags `20`: finished withdrawals, sent before the measurement if there were any, or earlier as soon as there are four. Bytes 7–8: number of records, then 22 bytes each: start and end (8 bytes each, local time), volume in 0.1 l (4 bytes), flow in 0.1 l/min, probably the peak (2 bytes) |
 | `03` | from the MCU: not decoded, seen after a start with the time of the start in bytes 11–14. From the WiFi module (flags `00`): last byte `01`, `02`, `03` while it connects |
 | `04` | configuration. Bytes 71–72: withdrawal limit in litres, 62–63: the same limit × 37.5, 73–76 and 77–83: sprinkler times and days |
 | `05` | status. Byte 7: valve, byte 12: counter of the app commands (0 to 4) |

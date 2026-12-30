@@ -112,13 +112,14 @@ void GroheSenseGuard::handle_info_(const GroheFrame &f) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 void GroheSenseGuard::handle_measurement_(const GroheFrame &f) {
-  if (f.payload.size() < MEAS_SIZE) {
-    ESP_LOGW(TAG, "Measurement packet too short: %u", (unsigned)f.payload.size());
+  Measurement m;
+  if (!parse_measurement(f.payload, m)) {
+    ESP_LOGW(TAG, "Unexpected size of the measurement report: %u", (unsigned)f.payload.size());
     return;
   }
-  const float pressure = read_u16(f.payload, MEAS_PRESSURE) / 10.0f;
-  const float temperature = read_u16(f.payload, MEAS_TEMPERATURE) / 10.0f;
-  const float flow = read_u16(f.payload, MEAS_FLOW) / 10.0f;
+  const float pressure = m.pressure / 10.0f;
+  const float temperature = m.temperature / 10.0f;
+  const float flow = m.flow / 10.0f;
   ESP_LOGI(TAG, "Measurement: %.1f bar, %.1f °C, %.1f l/min", pressure, temperature, flow);
   if (flow_)        flow_->publish_state(flow);
   if (pressure_)    pressure_->publish_state(pressure);
@@ -126,7 +127,7 @@ void GroheSenseGuard::handle_measurement_(const GroheFrame &f) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Finished withdrawals (sent together with the measurement)
+// Finished withdrawals (sent with the measurement, or as soon as there are four)
 // ─────────────────────────────────────────────────────────────────────────────
 
 void GroheSenseGuard::handle_withdrawals_(const GroheFrame &f) {
