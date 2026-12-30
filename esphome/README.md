@@ -65,6 +65,10 @@ the wire connected and without a pull-up.
   acknowledges it, so the cloud should learn about local commands.
 - A command that cannot be sent within 10 s is dropped, so the valve does not move unexpectedly later.
 - Without a running ESP32 the device has no cloud connection: ESP32 updates and restarts interrupt it.
+  `grohe_base.yaml` therefore disables the automatic restarts of ESPHome without WiFi or API client
+  (`reboot_timeout: 0s`).
+- The same applies to the protection by other devices: when a Grohe Sense detects water, the command to close
+  the valve comes through the WiFi module, presumably from the cloud. It does not reach the MCU while the ESP32 is not running.
 
 ## Testing step by step
 
@@ -110,6 +114,8 @@ The payload starts with `00 00 <number>`; numbers are big-endian.
 - The counter does not always continue in order. The MCU accepted a command with an unchanged counter which
   changed the valve state.
 - Content of the reports of type `03`.
+- The automatic pipe check of the device: in one night without any withdrawal nothing but the measurements was
+  seen on the line.
 - Accuracy of the volumes: a test with about 1 l was reported as 0.9 l.
 - Operation without the WiFi module: the ESP32 would have to announce the connection, answer the requests
   and acknowledge the reports.
