@@ -13,9 +13,13 @@ part of the npm package.
 | `mode` | Wiring | Grohe cloud / app | Local control |
 |---|---|---|---|
 | `listen` (default) | ESP32 RX in parallel to the WiFi module | works | no |
-| `bridge` | ESP32 between MCU and WiFi module, both lines cut | intended to keep working | yes |
+| `inject` | as `listen`, plus a transistor on one line, which is cut and closed with a resistor | intended to keep working, also without the ESP32 | yes |
+| `bridge` | ESP32 between MCU and WiFi module, both lines cut | intended to keep working, only while the ESP32 runs | yes |
 
-`listen`: `grohe_tap.yaml`, `bridge`: `grohe_bridge.yaml`. Both include `grohe_components/grohe_base.yaml`.
+`inject` and `bridge` have not been tested on real hardware yet.
+
+`listen`: `grohe_tap.yaml`, `inject`: `grohe_inject.yaml`, `bridge`: `grohe_bridge.yaml`. They include files from
+`grohe_components`.
 Copy the file for the mode and the folder `grohe_components` next to your `secrets.yaml`.
 
 ## Do not connect ESP32 TX in parallel to the WiFi module
@@ -43,6 +47,28 @@ GND ──────── GND ESP32             (no ESP32 TX pin connected)
 Power the ESP32 from its own supply in every mode: its current peaks can make the 3.3 V of the
 device drop and restart the WiFi module.
 
+`inject` – cut only the line from UTXD (pad 11) to MCU RX, and close it with 1 kΩ
+
+```text
+                 cut line
+UTXD (pad 11) ──┬──[1 kΩ]──┬── MCU RX
+                │          │
+             Q2 gate    Q1 drain
+
+Q1 (sends):  drain = MCU RX   source = GND   gate = GPIO17   10 kΩ from gate to GND
+Q2 (reads):  gate = UTXD      source = GND   drain = GPIO26  10 kΩ from drain to 3.3 V of the ESP32
+
+MCU TX / URXD (pad 9) ──[4.7 kΩ]── GPIO16     (line not cut)
+GND ────────────────────────────── GND ESP32
+```
+
+- Q1, Q2: small N-channel MOSFETs that switch fully at 3.3 V, e.g. BSS138 or 2N7002. The 2N7000 is not
+  guaranteed to do so.
+- Q1 can only pull the line low, and the resistor limits the current if both send at once (about 3 mA).
+- Without a running ESP32, the 10 kΩ keep Q1 off, and the WiFi module reaches the MCU through the 1 kΩ.
+- Q2 does not load UTXD, so an ESP32 without power cannot keep the WiFi module from starting.
+- `inverted: true` for GPIO17 is mandatory: otherwise Q1 is on while nothing is sent and blocks the WiFi module.
+
 `bridge` – cut both lines between the MCU and the WiFi module
 
 ```text
@@ -56,6 +82,13 @@ A pull-up of about 10 kΩ to 3.3 V on MCU RX and URXD keeps the lines idle while
 UTXD of the WiFi module may need such a pull-up as well: an ESP8266 does not start if this pin is low during
 power-up. In one test the device only started with the wire to UTXD removed, in a later one it started with
 the wire connected and without a pull-up.
+
+## How `inject` works
+
+- MCU and WiFi module stay connected, nothing is relayed.
+- Own commands are sent, confirmed and dropped as in `bridge` (see below).
+- A command of the WiFi module that starts within the few milliseconds of an own command is destroyed. Whether
+  it is repeated is not known. This also applies to the command to close the valve when a Grohe Sense detects water.
 
 ## How the bridge works
 
@@ -75,7 +108,10 @@ the wire connected and without a pull-up.
 1. Use `listen` without any ESP32 TX pin connected. The device must stay online in the Grohe app.
    If it does not, check ground, signal level, power supply and the pull-up on UTXD.
    Switch the valve in the app: the log shows the commands as `WiFi module -> MCU: …`.
-2. Use `bridge` and do not press any button. The app must still show and control the device.
+2. Build the circuit for `inject` and start the device **with the ESP32 switched off**. It must come online, and the
+   app must control the valve. Only then continue with the ESP32 and `grohe_inject.yaml`.
+   For `bridge`, start with the ESP32 running.
+   Do not press any button yet. The app must still show and control the device.
 3. Switch the valve in the app and check that the log shows both directions.
 4. Only then use the buttons. The log shows `Command confirmed by the MCU` or `Command not confirmed by the MCU`.
 5. Check that the app shows the new state after a local command, and still controls the valve afterwards

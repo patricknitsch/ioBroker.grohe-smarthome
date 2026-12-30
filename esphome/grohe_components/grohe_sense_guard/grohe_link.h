@@ -16,6 +16,7 @@ namespace grohe_sense_guard {
 enum LinkMode : uint8_t {
   LINK_LISTEN = 0,      // read only, never transmits
   LINK_BRIDGE = 1,      // ESP32 sits between WiFi module and MCU and relays both directions
+  LINK_INJECT = 2,      // lines stay connected, own commands are sent through a transistor
 };
 
 // Cuts a byte stream into frames. Every byte is handed on exactly once and in order, also those which
@@ -82,7 +83,7 @@ class GroheLink {
 
   // Queues an own command. Returns false if it cannot be sent in this mode or the queue is full.
   bool send(const std::vector<uint8_t> &frame, uint32_t now) {
-    if (mode != LINK_BRIDGE || queue_.size() >= MAX_QUEUE)
+    if (mode == LINK_LISTEN || queue_.size() >= MAX_QUEUE)
       return false;
     queue_.push_back({frame, now});
     return true;
@@ -125,7 +126,7 @@ class GroheLink {
 
   void from_mcu_(const std::vector<uint8_t> &data) {
     // Reports caused by own commands are passed on as well: the WiFi module has to acknowledge them,
-    // and this is how the cloud learns the new state.
+    // and this is how the cloud learns the new state. With LINK_INJECT it is still connected to this line.
     if (mode == LINK_BRIDGE)
       write_module(data);
     on_mcu_data(data);

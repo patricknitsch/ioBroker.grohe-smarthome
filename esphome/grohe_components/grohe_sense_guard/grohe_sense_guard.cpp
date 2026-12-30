@@ -26,7 +26,7 @@ void GroheSenseGuard::setup() {
 }
 
 void GroheSenseGuard::dump_config() {
-  static const char *const MODE_NAMES[] = {"listen", "bridge"};
+  static const char *const MODE_NAMES[] = {"listen", "bridge", "inject"};
   ESP_LOGCONFIG(TAG, "Grohe Sense Guard:\n  Mode: %s", MODE_NAMES[link_.mode]);
 }
 
@@ -315,8 +315,8 @@ void GroheSenseGuard::publish_raw_frame_(const GroheFrame &f,
 }
 
 void GroheSenseGuard::send_frame_(const std::vector<uint8_t> &frame) {
-  if (link_.mode != LINK_BRIDGE) {
-    ESP_LOGW(TAG, "Command ignored: only possible with mode: bridge");
+  if (link_.mode == LINK_LISTEN) {
+    ESP_LOGW(TAG, "Command ignored: not possible with mode: listen");
   } else if (!link_.send(frame, millis())) {
     ESP_LOGW(TAG, "Command ignored: too many commands waiting");
   }

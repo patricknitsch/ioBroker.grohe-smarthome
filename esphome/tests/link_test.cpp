@@ -194,6 +194,21 @@ static void test_bridge_confirms_by_report() {
   CHECK(r.lost.size() == 1 && r.lost[0] == APP_CLOSE);
 }
 
+static void test_inject_does_not_relay() {
+  Rig r(LINK_INJECT);
+  const Bytes app = make(MSG_STATUS, FLAG_COMMAND, 0);
+  CHECK(r.link.send(APP_OPEN, 1000));
+  r.module(app, 1000);
+  r.link.poll(1699);
+  CHECK(r.seen_module.size() == 1 && r.to_mcu.empty());  // not into the conversation of the app
+  r.link.poll(1700);
+  CHECK(r.to_mcu.size() == 1 && r.to_mcu[0] == APP_OPEN);
+  r.mcu(MCU_OPEN, 1750);
+  CHECK(r.confirmed.size() == 1 && r.lost.empty());
+  // Both devices are still connected to each other
+  CHECK(r.to_module.empty() && r.to_mcu.size() == 1);
+}
+
 static void test_stale_command_is_dropped() {
   Rig r(LINK_BRIDGE);
   r.link.send(make(MSG_STATUS, FLAG_COMMAND, 50), 1000);
@@ -230,6 +245,7 @@ int main() {
   test_captured_measurement();
   test_captured_withdrawals();
   test_bridge_confirms_by_report();
+  test_inject_does_not_relay();
   test_stale_command_is_dropped();
   test_clock_overflow();
   printf("all tests passed\n");
