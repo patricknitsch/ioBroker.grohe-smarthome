@@ -25,6 +25,7 @@ Guidelines for working on **ioBroker.grohe-smarthome**, an ioBroker adapter for 
 | `admin/webcomponents/*` | Web component manifest (hand-written), icon and built module |
 | `admin/jsonConfig.json`, `admin/i18n/*.json` | Admin UI and its translations |
 | `docs/en/README.md`, `docs/de/README.md` | User documentation |
+| `esphome/` | Experimental ESPHome component (ESP32 on the UART of the Sense Guard), independent of the adapter and not in the npm package. `grohe_link.h` / `grohe_protocol.h` stay free of ESPHome includes; their tests are in `esphome/tests` (see `esphome/README.md`) |
 | `README.md` | Overview and changelog |
 | `io-package.json` | Adapter metadata, `news` (maintained by the release script) |
 

@@ -1,0 +1,25 @@
+# Shared by grohe_bridge.yaml and grohe_inject.yaml – do not flash this file directly.
+
+# ── Buttons ─────────────────────────────────────────────────────────────────
+button:
+  - platform: template
+    name: "Ventil öffnen"
+    on_press:
+      - lambda: 'id(grohe).valve_open();'
+
+  - platform: template
+    name: "Ventil schließen"
+    on_press:
+      - lambda: 'id(grohe).valve_close();'
+
+  - platform: template
+    name: "Sprinkler alle Tage 0:00-23:59"
+    on_press:
+      - lambda: |-
+          bool days[7] = {true, true, true, true, true, true, true};
+          id(grohe).set_sprinkler(0, 1439, days);
+
+  - platform: template
+    name: "Sprinkler aus"
+    on_press:
+      - lambda: 'id(grohe).sprinkler_off();'

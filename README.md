@@ -43,6 +43,9 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (patricknitsch) Experimental ESPHome component to read and control a Sense Guard locally with an ESP32 (folder `esphome` in the repository, independent of the adapter)
+
 ### 0.11.0 (2026-12-28)
 * (patricknitsch) js-controller 8.0.2 and admin 8.4.0 or newer are required, so that all functions work (system health, "Used in", help for AI agents)
 * (patricknitsch) The development tools were updated (TypeScript 7), no change for users

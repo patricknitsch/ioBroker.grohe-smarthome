@@ -1,0 +1,27 @@
+# Read and control while the Grohe cloud keeps working: the ESP32 sits between the MCU and
+# the WiFi module. Both lines between them must be cut, see README.md for the wiring.
+esphome:
+  name: grohe-bridge
+  friendly_name: Grohe Sense Guard Bridge
+
+packages:
+  base: !include grohe_components/grohe_base.yaml
+  buttons: !include grohe_components/grohe_buttons.yaml
+
+uart:
+  - id: grohe_uart
+    rx_pin: GPIO16   # ← MCU TX
+    tx_pin: GPIO17   # → MCU RX
+    baud_rate: 115200
+    rx_buffer_size: 1024
+  - id: wifi_uart
+    rx_pin: GPIO26   # ← UTXD of the WT-8266-S1
+    tx_pin: GPIO25   # → URXD of the WT-8266-S1
+    baud_rate: 115200
+    rx_buffer_size: 1024
+
+grohe_sense_guard:
+  id: grohe
+  uart_id: grohe_uart
+  mode: bridge
+  wifi_uart_id: wifi_uart
