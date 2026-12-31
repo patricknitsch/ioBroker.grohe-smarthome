@@ -1,4 +1,7 @@
 # Older changes
+## 0.8.2 (2026-12-10)
+* (patricknitsch) New state `status.unreachable` (role `indicator.maintenance.unreach`) for vis and iot, the inverse of `status.online` (refers to #148)
+
 ## 0.8.1 (2026-12-04)
 * (patricknitsch) Web component: the info dialog uses the width of the dialog (two columns)
 * (patricknitsch) Device Manager and web component: small cards as in the Shelly adapter, every function under its own icon with a small dialog, compact info view

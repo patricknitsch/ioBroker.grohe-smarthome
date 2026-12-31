@@ -43,7 +43,7 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.11.1 (2026-12-31)
 * (patricknitsch) **Changed look:** the dashboard tile looks like the tiles of devices: symbol on a round plate, big value, name and status, tinted while the device is on. It arranges itself for 1×1, 2×½, 2×1, 1×2 and 2×2 instead of being squeezed, and can take the height of its content where the host offers it
 * (patricknitsch) Dashboard tile: history of the last hours on the tile, with minimum and maximum of today and a trend arrow; a click on the tile opens the details with all functions and the history of every value (1 h to 7 days). Period, big value and another state for the history are chosen in the settings
 
@@ -65,9 +65,6 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 * (patricknitsch) HTTP 408 on a valve command is handled: the valve state is read back and the command counts as done if the valve moved; otherwise a clear error and a warning notification. Failed commands are logged with an explanation instead of `Request failed with status code …`
 * (patricknitsch) Valve and control events (category 3) are shown in the ioBroker notifications too, with severity info, and can be selected without a messaging provider
 * (patricknitsch) Grohe API requests use the built-in `fetch` of Node.js instead of axios (one dependency less). Behind a proxy, set `NODE_USE_ENV_PROXY=1` in addition to `HTTPS_PROXY` (Node.js 22.21+ / 24+); the adapter warns if it is missing
-
-### 0.8.2 (2026-12-10)
-* (patricknitsch) New state `status.unreachable` (role `indicator.maintenance.unreach`) for vis and iot, the inverse of `status.online` (refers to #148)
 
 **Older entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).**
 
