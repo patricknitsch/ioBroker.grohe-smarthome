@@ -70,7 +70,7 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 ## License
 MIT License
 
-Copyright (c) 2026 patricknitsch <patricknitsch@web.de>
+Copyright (c) 2026-2027 patricknitsch <patricknitsch@web.de>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
