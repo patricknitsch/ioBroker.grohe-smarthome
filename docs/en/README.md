@@ -138,20 +138,34 @@ Each icon opens a small dialog for its function, with a coloured bar above every
 ## Web component
 
 The adapter brings the web component **Grohe appliance** (`<iob-grohe-device-card>`, [ioBroker web-components](https://github.com/ioBroker/web-components)).
-Hosts such as devices, vis-2 or admin offer it in their palette; it looks like the small Device Manager card.
+Hosts such as devices, vis-2 or admin offer it in their palette; it looks like the tiles of devices.
 
 | Part | Content |
 |---|---|
-| Header | appliance icon, name, type; status icons: connection / WiFi quality, battery (Sense), valve closed (Sense Guard), update available. Red when offline |
+| Header | symbol, name, valve and flow rate (Sense Guard) or the second value; status icons: connection / WiFi quality, battery (Sense), update available. Orange while the valve is closed, red when offline |
 | ⓘ button | dialog with information the card does not show, points in bold, details (category and time of the notification) small: appliance ID, type, online, WiFi quality, update, last measurement, latest notification with category and time; Sense Guard: average daily / monthly consumption, last withdrawal, pressure measurement (time, drop, leakage), snooze duration; Blue: maintenance (filter in the app, last cleaning / CO₂ / filter replacement, counters) and operation (operating and pump times, tap cycles, water running times, idle time, power cuts). The points are laid out in two columns (narrow: one). The states are read once when the dialog opens; rows without a value are left out. Works while the appliance is offline |
-| Values | the values of the Device Manager tile as small rows (Sense: temperature, humidity – the battery is shown by its status icon; Sense Guard: valve, water temperature, flow rate, pressure, daily / total consumption, pressure drop; Blue: CO₂ and filter in % and liters) |
+| Values | one big value with a trend arrow and the min/max of today, the others small (Sense: temperature, humidity; Sense Guard: valve, water temperature, flow rate, pressure, daily / total consumption, pressure drop; Blue: CO₂ and filter in % and liters) |
 | Icons (Sense Guard) | one icon per function, each with a small dialog with a coloured bar per part, as in the Device Manager: valve (open / close after a question; an orange block sign while the valve is closed), pipe check (only while the valve is closed), snooze (**Start** with duration / **Stop**), water limit, sprinkler mode (start, stop, days four per row; saved in one call) |
 | Icons (Blue) | dispense (type and amount 50–2000 ml), reset CO₂ / filter after a question |
+
+| Size | Layout |
+|---|---|
+| 1×1 | symbol, status icons, big value, name, status; the history as a pale line behind them |
+| 2×½ | all in one line |
+| 2×1 | also the values and functions |
+| 1×2, 2×2 | also a chart with axes (without a history the values get the room) |
+| Height by content | in hosts that support `autoHeight` |
+
+A click on the tile opens the details: functions, all values and the history of every number (1 h to 7 days, with paging), below them the device information.
+The history comes from the default history adapter of ioBroker (system settings). If it does not record the state, there is no line.
 
 | Setting | Meaning |
 |---|---|
 | Instance | adapter instance (empty: `grohe-smarthome.0`) |
 | Appliance | appliance of the instance (empty: the first one); the list comes from the adapter (`sendTo` command `getDevices`) |
+| Big value | value of the tile (automatic: temperature, Blue: CO₂) |
+| History on the tile | off, 6, 12, 24 h, 3 or 7 days (default 24 h) |
+| Other state for the history | empty: the big value |
 
 Commands go through the same `controls.*` states as the Device Manager, so the adapter handles them as usual:
 values first (e.g. `controls.snooze.duration`, `controls.tapType`, `controls.tapAmount`), the trigger last. The card
@@ -160,7 +174,7 @@ the icons are disabled; in the editor of a host the card writes nothing.
 
 | Host | Note |
 |---|---|
-| devices (≥ 4.3) | edit mode → "Add widget" → "Grohe Smarthome" → "Grohe appliance"; the 2×2 size fits best. After an update, upload the adapter files again (`iobroker upload grohe-smarthome`) and reload the page |
+| devices (≥ 4.3) | edit mode → "Add widget" → "Grohe Smarthome" → "Grohe appliance"; the tile adapts to every size. After an update, upload the adapter files again (`iobroker upload grohe-smarthome`) and reload the page |
 | Aura | set **Click on the component** to **Component** in the widget settings, otherwise Aura keeps the clicks |
 
 Source: `src-webcomponents/`; `npm run build` bundles it into `admin/webcomponents/device-card.js` (the built file is committed).
