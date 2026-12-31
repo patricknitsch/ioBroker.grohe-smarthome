@@ -2,32 +2,185 @@
 	"$schema": "https://raw.githubusercontent.com/ioBroker/web-components/main/schemas/manifest.json",
 	"manifestVersion": 1,
 	"tag": "iob-grohe-device-card",
-	"name": { "en": "Grohe appliance", "de": "Grohe Gerät" },
+	"name": {
+		"en": "Grohe appliance",
+		"de": "Grohe Gerät"
+	},
 	"description": {
-		"en": "Grohe Sense, Sense Guard or Blue: values, status and controls, like the Device Manager card",
-		"de": "Grohe Sense, Sense Guard oder Blue: Werte, Status und Steuerung wie in der Device-Manager-Karte"
+		"en": "Grohe Sense, Sense Guard or Blue: values, status and controls and history",
+		"de": "Grohe Sense, Sense Guard oder Blue: Werte, Status und Steuerung und Verlauf"
 	},
 	"icon": "device-card.svg",
 	"module": "device-card.js",
-	"size": { "width": 360, "height": 420 },
+	"size": {
+		"width": 330,
+		"height": 160,
+		"autoHeight": true
+	},
 	"settings": {
 		"type": "panel",
 		"items": {
 			"instance": {
 				"type": "instance",
 				"adapter": "grohe-smarthome",
-				"label": { "en": "Instance", "de": "Instanz" }
+				"label": {
+					"en": "Instance",
+					"de": "Instanz"
+				}
 			},
 			"device": {
 				"type": "selectSendTo",
 				"command": "getDevices",
 				"instance": "${data.instance || 'grohe-smarthome.0'}",
-				"alsoDependsOn": ["instance"],
-				"label": { "en": "Appliance", "de": "Gerät" },
+				"alsoDependsOn": [
+					"instance"
+				],
+				"label": {
+					"en": "Appliance",
+					"de": "Gerät"
+				},
 				"help": {
 					"en": "Empty: the first appliance of the instance",
 					"de": "Leer: das erste Gerät der Instanz"
 				}
+			},
+			"main": {
+				"type": "select",
+				"label": {
+					"en": "Big value",
+					"de": "Großer Wert"
+				},
+				"default": "",
+				"options": [
+					{
+						"value": "",
+						"label": {
+							"en": "Automatic",
+							"de": "Automatisch"
+						}
+					},
+					{
+						"value": "temperature",
+						"label": {
+							"en": "Temperature",
+							"de": "Temperatur"
+						}
+					},
+					{
+						"value": "humidity",
+						"label": {
+							"en": "Humidity (Sense)",
+							"de": "Luftfeuchte (Sense)"
+						}
+					},
+					{
+						"value": "flowRate",
+						"label": {
+							"en": "Flow rate (Sense Guard)",
+							"de": "Durchfluss (Sense Guard)"
+						}
+					},
+					{
+						"value": "pressure",
+						"label": {
+							"en": "Pressure (Sense Guard)",
+							"de": "Druck (Sense Guard)"
+						}
+					},
+					{
+						"value": "consumption.daily",
+						"label": {
+							"en": "Daily consumption (Sense Guard)",
+							"de": "Tagesverbrauch (Sense Guard)"
+						}
+					},
+					{
+						"value": "consumption.totalWaterConsumption",
+						"label": {
+							"en": "Total consumption (Sense Guard)",
+							"de": "Gesamtverbrauch (Sense Guard)"
+						}
+					},
+					{
+						"value": "remainingCo2",
+						"label": {
+							"en": "CO₂ remaining (Blue)",
+							"de": "CO₂ verbleibend (Blue)"
+						}
+					},
+					{
+						"value": "remainingFilter",
+						"label": {
+							"en": "Filter remaining (Blue)",
+							"de": "Filter verbleibend (Blue)"
+						}
+					}
+				]
+			},
+			"chartHours": {
+				"type": "select",
+				"label": {
+					"en": "History on the tile",
+					"de": "Verlauf auf der Kachel"
+				},
+				"default": "24",
+				"options": [
+					{
+						"value": "0",
+						"label": {
+							"en": "Off",
+							"de": "Aus"
+						}
+					},
+					{
+						"value": "6",
+						"label": {
+							"en": "6 h",
+							"de": "6 h"
+						}
+					},
+					{
+						"value": "12",
+						"label": {
+							"en": "12 h",
+							"de": "12 h"
+						}
+					},
+					{
+						"value": "24",
+						"label": {
+							"en": "24 h",
+							"de": "24 h"
+						}
+					},
+					{
+						"value": "72",
+						"label": {
+							"en": "3 days",
+							"de": "3 Tage"
+						}
+					},
+					{
+						"value": "168",
+						"label": {
+							"en": "7 days",
+							"de": "7 Tage"
+						}
+					}
+				]
+			},
+			"history": {
+				"type": "objectId",
+				"types": "state",
+				"label": {
+					"en": "Other state for the history",
+					"de": "Anderer Datenpunkt für den Verlauf"
+				},
+				"help": {
+					"en": "Empty: the big value",
+					"de": "Leer: der große Wert"
+				},
+				"hidden": "data.chartHours === '0'"
 			}
 		}
 	}

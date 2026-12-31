@@ -189,11 +189,12 @@ describe('web component: element', function () {
 		await tick();
 	}
 
-	it('shows name, type and the values of a Sense Guard as small rows, with one icon per function', async () => {
+	it('shows name, status and the values of a Sense Guard, with one icon per function', async () => {
 		const el = await mount(mockSocket(guardValues), { device: GUARD });
 		const root = el.shadowRoot;
-		assert.equal(root.querySelector('.name').textContent, 'Keller (Sense Guard)');
-		assert.equal(root.querySelector('.sub').textContent, 'Grohe Sense Guard');
+		assert.equal(root.querySelector('.name').textContent, 'Keller');
+		assert.equal(root.querySelector('.name').title, 'Keller (Sense Guard)');
+		assert.equal(root.querySelector('.sub').textContent, 'Ventil offen · 0,0 l/min');
 		assert.match(root.querySelector('.values').textContent, /14,3 °C/);
 		assert.match(root.querySelector('.values').textContent, /Ventil\s*Offen/);
 		assert.equal(root.querySelector('.tabs'), null);
@@ -364,7 +365,7 @@ describe('web component: element', function () {
 		const socket = mockSocket({ ...guardValues, [`${GUARD}.status.online`]: false });
 		const el = await mount(socket, { device: GUARD });
 		const root = el.shadowRoot;
-		assert.ok(root.querySelector('.header.offline'));
+		assert.ok(root.querySelector('.card.offline'));
 		assert.ok(root.querySelector('[data-action="valve"]').disabled);
 		el.dialogs = answer({});
 		await press(el, 'valve');
@@ -443,7 +444,94 @@ describe('web component: element', function () {
 
 	it('takes the first appliance of the instance without a setting', async () => {
 		const el = await mount(mockSocket(guardValues), {});
-		assert.equal(el.shadowRoot.querySelector('.name').textContent, 'Küche (Blue)');
+		assert.equal(el.shadowRoot.querySelector('.name').textContent, 'Küche');
+		el.remove();
+	});
+
+	/**
+	 * @param {any} socket mock socket, gets a history
+	 * @param {(id: string) => {ts: number, val: unknown}[]} points recorded values of a state
+	 * @returns {any[]} receives id and options of the requests
+	 */
+	function withHistory(socket, points) {
+		/** @type {any[]} */
+		const requests = [];
+		const { getObject } = socket;
+		socket.getObject = async id =>
+			id === 'system.config' ? { common: { defaultHistory: 'recorder.0' } } : getObject(id);
+		socket.getHistory = async (id, options) => {
+			requests.push([id, options]);
+			return points(id);
+		};
+		return requests;
+	}
+
+	it('draws the history of the big value and asks only once for it', async () => {
+		const socket = mockSocket(guardValues);
+		const now = Date.now();
+		const requests = withHistory(socket, () => [
+			{ ts: now - 2700000, val: 20 },
+			{ ts: now - 1800000, val: null },
+			{ ts: now - 60000, val: 22.5 },
+		]);
+		const el = await mount(socket, { device: GUARD });
+		el.render();
+		await tick();
+		assert.equal(requests.length, 1);
+		assert.equal(requests[0][0], `${GUARD}.temperature`);
+		assert.equal(requests[0][1].instance, 'recorder.0');
+		assert.ok(el.shadowRoot.querySelector('.spark .line'));
+		assert.match(el.shadowRoot.querySelector('.minmax').textContent, /▲ 22,5▼ 20/);
+		assert.equal(el.shadowRoot.querySelector('.trend').textContent, '↗');
+		el.remove();
+	});
+
+	it('shows no history when it is switched off, not recorded or missing in the host', async () => {
+		const off = mockSocket(guardValues);
+		const requests = withHistory(off, () => []);
+		const el = await mount(off, { device: GUARD, chartHours: '0' });
+		assert.equal(requests.length, 0);
+		el.settings = { device: GUARD, chartHours: '24' };
+		await tick();
+		await tick();
+		assert.equal(requests.length, 1);
+		assert.equal(el.shadowRoot.querySelector('.spark'), null);
+		assert.ok(el.shadowRoot.querySelector('.nochart'));
+		el.remove();
+	});
+
+	it('opens the details with a click on the tile; a value there shows its history', async () => {
+		const socket = mockSocket(guardValues);
+		const now = Date.now();
+		const requests = withHistory(socket, () => [
+			{ ts: now - 7200000, val: 20 },
+			{ ts: now - 60000, val: 22 },
+		]);
+		const el = await mount(socket, { device: GUARD });
+		/** @type {any} */
+		let request;
+		el.dialogs = { open: r => ((request = r), new Promise(() => {})) };
+		el.shadowRoot.querySelector('.name').click();
+		await tick();
+		await tick();
+		const root = request.element.shadowRoot;
+		assert.ok(root.querySelector('.plot'));
+		const row = root.querySelector('button.r:not(.sel)');
+		row.click();
+		await tick();
+		assert.equal(requests.at(-1)[0], row.dataset.history);
+		root.querySelector('[data-hours="168"]').click();
+		await tick();
+		const { start, end } = requests.at(-1)[1];
+		assert.equal(end - start, 168 * 3600000);
+		assert.deepEqual(socket.writes, []);
+		el.remove();
+	});
+
+	it('takes the big value from the settings', async () => {
+		const el = await mount(mockSocket(guardValues), { device: GUARD, main: 'consumption.daily' });
+		assert.equal(el.shadowRoot.querySelector('.main').textContent, '120l');
+		assert.match(el.shadowRoot.querySelector('.value.shown').textContent, /Tagesverbrauch/);
 		el.remove();
 	});
 });

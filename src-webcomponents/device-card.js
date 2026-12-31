@@ -11,6 +11,7 @@
 
 import { IobWebComponent, defineWebComponent, getThemeCssVariables } from '@iobroker/web-components/element';
 import { svg } from './icons.js';
+import { TILE_STYLE, TileDetail, TileHistory, esc, num, renderTile } from './tile.js';
 
 /** @typedef {import('./icons.js').IconName} IconName */
 /**
@@ -124,7 +125,6 @@ const T = {
 	maxIdleTime: { en: 'Max. idle time', de: 'Max. Standzeit' },
 	timeSinceRestart: { en: 'Time since restart', de: 'Zeit seit Neustart' },
 	powerCutCount: { en: 'Power cuts', de: 'Stromausfälle' },
-	noInfo: { en: 'No further information yet', de: 'Noch keine weiteren Informationen' },
 	pipeCheck: { en: 'Pipe check', de: 'Leitungscheck' },
 	valveClosedAction: { en: 'Valve (closed)', de: 'Ventil (geschlossen)' },
 	duration: { en: 'Duration', de: 'Dauer' },
@@ -427,91 +427,6 @@ const SAMPLE = {
 	'controls.sprinkler.activeFriday': true,
 };
 
-const STYLE = `
-:host { display: block; width: 100%; height: 100%; }
-* { box-sizing: border-box; }
-.card {
-	container-type: size;
-	width: 100%; height: 100%;
-	display: flex; flex-direction: column;
-	overflow: hidden;
-	background: var(--iob-paper);
-	color: var(--iob-text);
-	font-family: var(--iob-font-family);
-	font-size: var(--iob-font-size);
-	border: 1px solid var(--iob-divider);
-	border-radius: calc(var(--iob-border-radius) * 2);
-}
-.header {
-	display: flex; align-items: center; gap: 8px;
-	padding: 6px 8px 6px 10px;
-	background: var(--iob-primary); color: var(--iob-primary-contrast);
-}
-.header.offline { background: #f44336; color: #fff; }
-.header img { width: 32px; height: 32px; border-radius: 50%; object-fit: contain; background: #fff; padding: 2px; flex: none; }
-.title { flex: 1; min-width: 0; }
-.name { font-size: 1em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub { font-size: .75em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.status { display: flex; align-items: center; gap: 4px; flex: none; }
-.status .ico { display: inline-flex; align-items: center; gap: 2px; font-size: .75em; padding: 1px 4px; border-radius: 10px; background: rgba(255,255,255,.92); color: #333; }
-.status svg { width: 14px; height: 14px; }
-.info-btn {
-	width: 26px; height: 26px; padding: 3px; flex: none; border: 0; border-radius: 50%;
-	background: transparent; color: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-}
-.info-btn:hover { background: rgba(255,255,255,.2); }
-.info-btn svg { width: 20px; height: 20px; }
-.values {
-	flex: 1; min-height: 0; overflow: auto; padding: 6px 10px;
-	display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; align-content: start;
-}
-.value { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; font-size: 12px; opacity: .7; white-space: nowrap; }
-.value .label { overflow: hidden; text-overflow: ellipsis; }
-.actions { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 6px; border-top: 1px solid var(--iob-divider); }
-.action {
-	width: 34px; height: 34px; padding: 6px; border: 0; border-radius: 50%;
-	background: transparent; color: var(--iob-primary); cursor: pointer;
-	display: inline-flex; align-items: center; justify-content: center;
-}
-.action:hover { background: var(--iob-divider); }
-.action svg { width: 22px; height: 22px; }
-.action.busy { animation: pulse 1s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .5; } }
-button:disabled { cursor: default; opacity: .4; }
-.empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--iob-text-secondary); padding: 12px; text-align: center; }
-.edit button { pointer-events: none; }
-@container (max-width: 240px) {
-	.status .ico span { display: none; }
-}
-`;
-
-/**
- * @param {unknown} value text
- * @returns {string} HTML-escaped text
- */
-function esc(value) {
-	return String(value ?? '').replace(
-		/[&<>"']/g,
-		c =>
-			/** @type {Record<string, string>} */ ({
-				'&': '&amp;',
-				'<': '&lt;',
-				'>': '&gt;',
-				'"': '&quot;',
-				"'": '&#39;',
-			})[c],
-	);
-}
-
-/**
- * @param {unknown} value number or anything
- * @returns {number | null} finite number or null
- */
-function num(value) {
-	const n = typeof value === 'number' ? value : value === null || value === '' ? NaN : Number(value);
-	return Number.isFinite(n) ? n : null;
-}
-
 /**
  * @param {number} value amount in ml
  * @returns {number} amount the adapter accepts: 50–2000 ml in steps of 50
@@ -542,11 +457,17 @@ class GroheDeviceCard extends IobWebComponent {
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	#busyTimer;
 
+	/** History shown on the tile */
+	#history = new TileHistory(() => this.render());
+
+	/** @type {TileDetail | null} the detail dialog while it is open */
+	#detail = null;
+
 	/** Shadow root with the styles; clicks are handled in one listener */
 	constructor() {
 		super();
 		const root = this.attachShadow({ mode: 'open' });
-		root.innerHTML = `<style>${STYLE}</style><div class="card"></div>`;
+		root.innerHTML = `<style>${TILE_STYLE}</style><div class="card"></div>`;
 		root.addEventListener('click', e => this.#onClick(/** @type {Event} */ (e)));
 	}
 
@@ -555,6 +476,7 @@ class GroheDeviceCard extends IobWebComponent {
 		super.disconnectedCallback();
 		clearTimeout(this.#busyTimer);
 		this.#busy = '';
+		this.#history.stop();
 	}
 
 	/** @returns {string} instance of the settings, `grohe-smarthome.0` if none */
@@ -588,7 +510,7 @@ class GroheDeviceCard extends IobWebComponent {
 		}
 		const type = typeOf(this.objects?.[base]);
 		const states = [...COMMON_STATES, ...(TYPE_STATES[/** @type {keyof typeof TYPE_STATES} */ (type)] || [])];
-		return states.map(s => `${base}.${s}`);
+		return [...states.map(s => `${base}.${s}`), String(settings.history || '')];
 	}
 
 	/**
@@ -598,6 +520,50 @@ class GroheDeviceCard extends IobWebComponent {
 	getObjectIds(settings) {
 		const base = String(settings.device || '') || this.#autoBase;
 		return base ? [base] : [];
+	}
+
+	/** @returns {string} state chosen in the settings for the history instead of the main value */
+	get #historyState() {
+		return String(this.settings.history || '');
+	}
+
+	/** @returns {number} period of the history on the tile in hours, 0: none */
+	get #hours() {
+		return num(this.settings.chartHours) ?? 24;
+	}
+
+	/**
+	 * Loads the history of the tile
+	 *
+	 * @param {string} state state of the main value, relative to the device
+	 */
+	#loadHistory(state) {
+		if (this.#base) {
+			this.#history.show(this.socket, this.#historyState || `${this.#base}.${state}`, this.#hours);
+		} else if (this.#hours > 0) {
+			this.#history.sample();
+		} else {
+			this.#history.stop();
+		}
+	}
+
+	/** @returns {import('./tile.js').DetailRow[]} the state chosen for the history as a row of the detail dialog */
+	#historyRow() {
+		const id = this.#historyState;
+		if (!id) {
+			return [];
+		}
+		const common = /** @type {any} */ (this.objects[id]?.common);
+		const unit = String(common?.unit || '');
+		const n = num(this.states[id]?.val);
+		return [
+			{
+				id,
+				label: this.text(common?.name) || id,
+				value: n === null ? '–' : `${n.toLocaleString(this.systemLang, { maximumFractionDigits: 1 })} ${unit}`,
+				unit,
+			},
+		];
 	}
 
 	/** Without a chosen appliance, take the first one of the instance */
@@ -682,24 +648,77 @@ class GroheDeviceCard extends IobWebComponent {
 			return;
 		}
 		const type = this.#type;
-		const typeInfo = TYPES[/** @type {keyof typeof TYPES} */ (type)];
 		const online = this.#val('status.online') !== false;
-		const name = base ? this.text(this.objects[base]?.common?.name) || base : 'Sense Guard';
-		const icon = new URL(`../${typeInfo?.icon || 'grohe-smarthome.png'}`, import.meta.url).href;
+		const main = this.#main(type);
+		if (main) {
+			this.#loadHistory(main.state);
+		}
+		const value = main ? num(this.#val(main.state)) : null;
+		const closed = type === 'SENSE_GUARD' && this.#val('valveOpen') === false;
+		const name = this.#name();
+		const tile = renderTile({
+			state: !online ? 'offline' : closed ? 'warn' : 'on',
+			edit: this.editMode,
+			icon: svg(closed ? 'block' : type === 'SENSE' ? 'thermometer' : 'drop'),
+			// "Cellar (Sense Guard)": the symbol and the values say the type, the tooltip keeps the full name
+			name: name.replace(/\s*\((Sense|Sense Guard|Blue|Blue Home|Blue Professional)\)$/, '') || name,
+			tooltip: name,
+			status: this.#status(type),
+			main: { value: this.#num(value, main?.decimals ?? 1), unit: main?.unit },
+			badges: this.#statusIcons(type, online),
+			actions: this.#actions(type),
+			values: this.#values(type).map(r => ({ ...r, shown: !!main && r.state === main.state })),
+			history: this.#history,
+			trend: !this.#historyState,
+			historyUnit: this.#historyRow()[0]?.unit,
+			lang: this.systemLang,
+			info: this.text(T.moreInfo),
+			decimals: main?.decimals,
+		});
+		card.className = tile.className;
+		card.innerHTML = tile.html;
+		this.#detail?.update();
+	}
 
-		card.className = `card${this.editMode ? ' edit' : ''}`;
-		card.innerHTML = `
-			<div class="header${online ? '' : ' offline'}">
-				<img src="${esc(icon)}" alt="">
-				<div class="title">
-					<div class="name" title="${esc(name)}">${esc(name)}</div>
-					<div class="sub">${esc(this.text(typeInfo?.label || T.device))}</div>
-				</div>
-				<div class="status">${this.#statusIcons(type, online)}</div>
-				<button class="info-btn" data-info="1" title="${esc(this.text(T.moreInfo))}">${svg('info')}</button>
-			</div>
-			<div class="values">${this.#values(type)}</div>
-			${this.#actions(type)}`;
+	/** @returns {string} name of the appliance; its type until the object is read */
+	#name() {
+		const base = this.#base;
+		if (!base) {
+			return 'Sense Guard';
+		}
+		const typeInfo = TYPES[/** @type {keyof typeof TYPES} */ (this.#type)];
+		return this.text(this.objects[base]?.common?.name) || this.text(typeInfo?.label || T.device);
+	}
+
+	/**
+	 * @param {string} type appliance type
+	 * @returns {(typeof VALUES)[string][number] | undefined} the big value: chosen in the settings, else the first of the type
+	 */
+	#main(type) {
+		const values = VALUES[type] || [];
+		return values.find(v => v.state === this.settings.main) || values[0];
+	}
+
+	/**
+	 * @param {string} type appliance type
+	 * @returns {string} what matters besides the big value
+	 */
+	#status(type) {
+		if (this.#val('status.online') === false) {
+			return this.text(T.offline);
+		}
+		if (type === 'SENSE_GUARD') {
+			const open = this.#val('valveOpen');
+			const valve =
+				open === undefined || open === null
+					? ''
+					: `${this.text(T.valve)} ${this.text(open ? T.valveOpen : T.valveClosed).toLowerCase()}`;
+			return [valve, `${this.#num(this.#val('flowRate'), 1)} l/min`].filter(Boolean).join(' · ');
+		}
+		const other = (VALUES[type] || []).find(v => v !== this.#main(type));
+		return other
+			? `${this.text(other.label)} ${this.#num(this.#val(other.state), other.decimals)} ${other.unit}`
+			: this.text(T.online);
 	}
 
 	/**
@@ -738,31 +757,34 @@ class GroheDeviceCard extends IobWebComponent {
 	}
 
 	/**
-	 * The values of the Device Manager tile: small, dimmed rows
+	 * The values of the Device Manager tile
 	 *
 	 * @param {string} type appliance type
-	 * @returns {string} HTML
+	 * @returns {{state: string, label: string, value: string, unit?: string, decimals?: number}[]} values with their state
 	 */
 	#values(type) {
+		/** @type {{state: string, label: string, value: string, unit?: string, decimals?: number}[]} */
 		const rows = (VALUES[type] || [])
 			.filter(v => !v.optional || num(this.#val(v.state)) !== null)
 			.map(v => {
 				const n = num(this.#val(v.state));
-				return [v.label, n === null ? '–' : `${this.#num(n, v.decimals)} ${v.unit}`];
+				return {
+					state: v.state,
+					label: this.text(v.label),
+					value: n === null ? '–' : `${this.#num(n, v.decimals)} ${v.unit}`,
+					unit: v.unit,
+					decimals: v.decimals,
+				};
 			});
 		if (type === 'SENSE_GUARD') {
 			const open = this.#val('valveOpen');
-			rows.unshift([
-				T.valve,
-				open === undefined || open === null ? '–' : this.text(open ? T.valveOpen : T.valveClosed),
-			]);
+			rows.unshift({
+				state: '',
+				label: this.text(T.valve),
+				value: open === undefined || open === null ? '–' : this.text(open ? T.valveOpen : T.valveClosed),
+			});
 		}
-		return rows
-			.map(
-				([label, value]) =>
-					`<div class="value"><span class="label">${esc(this.text(/** @type {{en: string, de: string}} */ (label)))}</span><span>${esc(value)}</span></div>`,
-			)
-			.join('');
+		return rows;
 	}
 
 	/**
@@ -780,14 +802,14 @@ class GroheDeviceCard extends IobWebComponent {
 		const offline = !writable && this.#base && !this.editMode && this.socket;
 		// the valve icon shows a closed valve, as on the Device Manager card
 		const valveClosed = this.#val('valveOpen') === false;
-		return `<div class="actions">${actions
+		return actions
 			.map(a => {
 				const closed = a.action === 'valve' && valveClosed;
 				const label = this.text(closed ? T.valveClosedAction : a.label);
 				const title = offline ? `${label} – ${this.text(T.readOnly)}` : label;
-				return `<button class="action${this.#busy === a.action ? ' busy' : ''}${closed ? ' closed' : ''}" data-action="${a.action}" title="${esc(title)}" ${writable || this.editMode ? '' : 'disabled'}>${closed ? svg('block', 'warning') : svg(a.icon)}</button>`;
+				return `<button class="action${this.#busy === a.action ? ' busy' : ''}${closed ? ' closed' : ''}" data-action="${a.action}" data-label="${esc(this.text(a.label))}" title="${esc(title)}" ${writable || this.editMode ? '' : 'disabled'}>${closed ? svg('block', 'warning') : svg(a.icon)}</button>`;
 			})
-			.join('')}</div>`;
+			.join('');
 	}
 
 	/** @param {Event} e click somewhere in the card */
@@ -796,10 +818,11 @@ class GroheDeviceCard extends IobWebComponent {
 			return;
 		}
 		const target = /** @type {HTMLElement} */ (e.target).closest('button');
-		if (!target || target.hasAttribute('disabled')) {
+		if (target?.hasAttribute('disabled')) {
 			return;
 		}
-		if (target.dataset.info) {
+		// the whole tile opens the details, as in devices
+		if (!target || target.dataset.info) {
 			// read-only: also while the appliance is offline
 			this.#showInfo().catch(err => console.warn(`<${TAG}>: ${err}`));
 			return;
@@ -854,7 +877,7 @@ class GroheDeviceCard extends IobWebComponent {
 		}
 	}
 
-	/** Info dialog: general information that the card itself does not show */
+	/** Details as in devices: functions, values, history; below them the information the card does not show */
 	async #showInfo() {
 		const base = this.#base;
 		const socket = this.socket;
@@ -911,11 +934,34 @@ class GroheDeviceCard extends IobWebComponent {
 		for (const [name, value] of Object.entries(getThemeCssVariables(this.theme))) {
 			element.style.setProperty(name, value);
 		}
-		element.attachShadow({
-			mode: 'open',
-		}).innerHTML = `<style>${INFO_STYLE}</style>${html || `<div class="empty">${esc(this.text(T.noInfo))}</div>`}`;
-		const name = this.text(this.objects[base]?.common?.name) || applianceId;
-		await this.openDialog({ title: name, element, width: 560 });
+		const main = this.#main(type);
+		this.#detail = new TileDetail(
+			element,
+			() => ({
+				status: this.#status(type),
+				actions: this.#actions(type),
+				rows: [
+					...this.#historyRow(),
+					...this.#values(type).map(r => ({ ...r, id: r.state ? `${base}.${r.state}` : undefined })),
+				],
+			}),
+			{
+				socket,
+				lang: this.systemLang,
+				text: text => this.text(text),
+				onAction: action => {
+					this.#onAction(action).catch(err => console.warn(`<${TAG}>: ${err}`));
+				},
+			},
+			{
+				info: html,
+				infoStyle: INFO_STYLE,
+				historyId: this.#historyState || (main ? `${base}.${main.state}` : ''),
+				hours: this.#hours,
+			},
+		);
+		await this.openDialog({ title: this.#name(), element, width: 560 });
+		this.#detail = null;
 	}
 
 	/**

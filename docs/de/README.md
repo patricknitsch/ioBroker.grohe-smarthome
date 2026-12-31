@@ -138,20 +138,34 @@ Jedes Icon öffnet einen kleinen Dialog für seine Funktion, mit einem farbigen 
 ## Web-Komponente
 
 Der Adapter bringt die Web-Komponente **Grohe Gerät** (`<iob-grohe-device-card>`, [ioBroker web-components](https://github.com/ioBroker/web-components)) mit.
-Hosts wie devices, vis-2 oder admin bieten sie in ihrer Palette an; sie sieht aus wie die kleine Karte im Device Manager.
+Hosts wie devices, vis-2 oder admin bieten sie in ihrer Palette an; sie sieht aus wie die Kacheln von devices.
 
 | Bereich | Inhalt |
 |---|---|
-| Kopfzeile | Gerätebild, Name, Typ; Status-Symbole: Verbindung / WLAN-Qualität, Batterie (Sense), Ventil geschlossen (Sense Guard), Update verfügbar. Rot, wenn offline |
+| Kopf | Symbol, Name, Ventil und Durchfluss (Sense Guard) oder zweiter Wert; Status-Symbole: Verbindung / WLAN-Qualität, Batterie (Sense), Update verfügbar. Orange bei geschlossenem Ventil, rot, wenn offline |
 | ⓘ-Button | Dialog mit Infos, die die Karte nicht zeigt, Punkte fett, Details (Kategorie und Zeitpunkt der Meldung) klein: Geräte-ID, Typ, Online, WLAN-Qualität, Update, letzte Messung, letzte Meldung mit Kategorie und Zeitpunkt; Sense Guard: Ø Verbrauch pro Tag / Monat, letzte Entnahme, Druckmessung (Zeitpunkt, Druckabfall, Leckage), Snooze-Dauer; Blue: Wartung (Filter laut App, letzte Reinigung / CO₂- / Filterwechsel, Zähler) und Betrieb (Betriebs- und Pumpenzeit, Zapfzyklen, Wasserlaufzeiten, Standzeit, Stromausfälle). Die Punkte stehen in zwei Spalten (schmal: eine). Die States werden beim Öffnen einmal gelesen; Zeilen ohne Wert entfallen. Funktioniert auch, wenn das Gerät offline ist |
-| Werte | die Werte der Device-Manager-Kachel als kleine Zeilen (Sense: Temperatur, Luftfeuchte – die Batterie zeigt ihr Status-Symbol; Sense Guard: Ventil, Wassertemperatur, Durchfluss, Druck, Tages- / Gesamtverbrauch, Druckabfall; Blue: CO₂ und Filter in % und Litern) |
+| Werte | ein großer Wert mit Trendpfeil und Min/Max von heute, die übrigen klein (Sense: Temperatur, Luftfeuchte; Sense Guard: Ventil, Wassertemperatur, Durchfluss, Druck, Tages- / Gesamtverbrauch, Druckabfall; Blue: CO₂ und Filter in % und Litern) |
 | Symbole (Sense Guard) | je Funktion ein Symbol mit kleinem Dialog und farbigem Balken je Abschnitt, wie im Device Manager: Ventil (öffnen / schließen nach Rückfrage; bei geschlossenem Ventil ein oranges Sperrzeichen), Leitungscheck (nur bei geschlossenem Ventil), Snooze (**Start** mit Dauer / **Stop**), Entnahmelimit, Bewässerungsmodus (Start, Stop, Tage vier pro Zeile; in einem Aufruf gespeichert) |
 | Symbole (Blue) | Zapfen (Art und Menge 50–2000 ml), CO₂ / Filter nach Rückfrage zurücksetzen |
+
+| Größe | Aufteilung |
+|---|---|
+| 1×1 | Symbol, Status-Symbole, großer Wert, Name, Status; Verlauf als blasse Linie dahinter |
+| 2×½ | alles in einer Zeile |
+| 2×1 | dazu die Werte und Funktionen |
+| 1×2, 2×2 | dazu ein Diagramm mit Achsen (ohne Verlauf bekommen die Werte den Platz) |
+| Höhe nach Inhalt | in Hosts, die `autoHeight` unterstützen |
+
+Ein Klick auf die Kachel öffnet die Details: Funktionen, alle Werte und der Verlauf jedes Zahlenwerts (1 h bis 7 Tage, blätterbar), darunter die Geräteinformationen.
+Der Verlauf kommt vom Standard-History-Adapter von ioBroker (Systemeinstellungen). Zeichnet er den Datenpunkt nicht auf, bleibt die Linie weg.
 
 | Einstellung | Bedeutung |
 |---|---|
 | Instanz | Adapter-Instanz (leer: `grohe-smarthome.0`) |
 | Gerät | Gerät der Instanz (leer: das erste); die Liste liefert der Adapter (`sendTo`-Befehl `getDevices`) |
+| Großer Wert | Wert der Kachel (Automatisch: Temperatur, Blue: CO₂) |
+| Verlauf auf der Kachel | aus, 6, 12, 24 h, 3 oder 7 Tage (Standard 24 h) |
+| Anderer Datenpunkt für den Verlauf | leer: der große Wert |
 
 Befehle laufen über dieselben `controls.*`-States wie im Device Manager, der Adapter verarbeitet sie also wie gewohnt:
 erst die Werte (z. B. `controls.snooze.duration`, `controls.tapType`, `controls.tapAmount`), zuletzt der Auslöser. Die
@@ -160,7 +174,7 @@ offline, sind die Symbole gesperrt; im Editor eines Hosts schreibt die Karte nic
 
 | Host | Hinweis |
 |---|---|
-| devices (≥ 4.3) | Bearbeitungsmodus → „Widget hinzufügen" → „Grohe Smarthome" → „Grohe Gerät"; am besten passt die Größe 2×2. Nach einem Update die Adapterdateien neu hochladen (`iobroker upload grohe-smarthome`) und die Seite neu laden |
+| devices (≥ 4.3) | Bearbeitungsmodus → „Widget hinzufügen" → „Grohe Smarthome" → „Grohe Gerät"; die Kachel passt sich jeder Größe an. Nach einem Update die Adapterdateien neu hochladen (`iobroker upload grohe-smarthome`) und die Seite neu laden |
 | Aura | in den Widget-Einstellungen **Klick auf die Komponente** auf **Komponente** stellen, sonst behält Aura die Klicks |
 
 Quelle: `src-webcomponents/`; `npm run build` bündelt sie nach `admin/webcomponents/device-card.js` (die gebaute Datei wird eingecheckt).

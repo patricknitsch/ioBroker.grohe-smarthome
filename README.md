@@ -43,6 +43,10 @@ Ideas and Concept came from the Home-Assistant Integration **ha-grohe_smarthome*
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (patricknitsch) **Changed look:** the dashboard tile looks like the tiles of devices: symbol on a round plate, big value, name and status, tinted while the device is on. It arranges itself for 1×1, 2×½, 2×1, 1×2 and 2×2 instead of being squeezed, and can take the height of its content where the host offers it
+* (patricknitsch) Dashboard tile: history of the last hours on the tile, with minimum and maximum of today and a trend arrow; a click on the tile opens the details with all functions and the history of every value (1 h to 7 days). Period, big value and another state for the history are chosen in the settings
+
 ### 0.11.0 (2026-12-28)
 * (patricknitsch) js-controller 8.0.2 and admin 8.4.0 or newer are required, so that all functions work (system health, "Used in", help for AI agents)
 * (patricknitsch) The development tools were updated (TypeScript 7), no change for users
